@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.comum;
 
+import dev.alisonsantos.appgastos.seguranca.CredenciaisInvalidasException;
+import dev.alisonsantos.appgastos.seguranca.MuitasTentativasException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -51,6 +53,21 @@ public class ApiExceptionHandler {
     @ExceptionHandler(RecursoNaoEncontradoException.class)
     public ResponseEntity<ErroResponse> naoEncontrado(RecursoNaoEncontradoException e) {
         return ResponseEntity.status(404).body(ErroResponse.de(404, "Não encontrado", e.getMessage()));
+    }
+
+    /**
+     * 401: e-mail ou senha errados. A mensagem é a mesma nos dois casos, de
+     * propósito: dizer "esse e-mail não existe" ajudaria quem tenta adivinhar.
+     */
+    @ExceptionHandler(CredenciaisInvalidasException.class)
+    public ResponseEntity<ErroResponse> credenciaisInvalidas(CredenciaisInvalidasException e) {
+        return ResponseEntity.status(401).body(ErroResponse.de(401, "Não autorizado", e.getMessage()));
+    }
+
+    /** 429: tentativas de login demais em pouco tempo. */
+    @ExceptionHandler(MuitasTentativasException.class)
+    public ResponseEntity<ErroResponse> muitasTentativas(MuitasTentativasException e) {
+        return ResponseEntity.status(429).body(ErroResponse.de(429, "Muitas tentativas", e.getMessage()));
     }
 
     /** 422: o pedido quebra uma regra do app. */
