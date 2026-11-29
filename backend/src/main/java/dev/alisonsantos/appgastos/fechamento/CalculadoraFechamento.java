@@ -48,17 +48,30 @@ public class CalculadoraFechamento {
     List<LinhaFechamento> linhasDaTransacao(Transacao t, OrigemItem origem) {
         LocalDate data = LocalDate.ofInstant(t.getDataTransacao(), FUSO_BRASIL);
         String detalhe = detalhe(t, origem);
+        BigDecimal valorTotal = comoGasto(t.getValor(), origem);
 
         if (t.isDividida()) {
             List<LinhaFechamento> partes = new ArrayList<>();
             for (Rateio rateio : t.getRateios()) {
                 partes.add(new LinhaFechamento(rateio.getPessoa(), origem, t.getId(), null, data,
-                        t.getDescricaoExibicao(), detalhe, rateio.getValor(), t.getValor(), true));
+                        t.getDescricaoExibicao(), detalhe, comoGasto(rateio.getValor(), origem), valorTotal, true));
             }
             return partes;
         }
         return List.of(new LinhaFechamento(t.getPessoa(), origem, t.getId(), null, data,
-                t.getDescricaoExibicao(), detalhe, t.getValor(), t.getValor(), false));
+                t.getDescricaoExibicao(), detalhe, valorTotal, valorTotal, false));
+    }
+
+    /**
+     * O valor como GASTO (positivo = gastou).
+     *
+     * No CARTÃO, a compra já vem positiva (e o estorno, negativo).
+     * Na CONTA CORRENTE é o contrário: a saída de dinheiro vem NEGATIVA no
+     * extrato (o saldo diminui). Por isso o sinal é invertido: um Pix
+     * enviado de R$ -28,00 é um gasto de R$ 28,00.
+     */
+    static BigDecimal comoGasto(BigDecimal valor, OrigemItem origem) {
+        return origem == OrigemItem.CONTA_CORRENTE ? valor.negate() : valor;
     }
 
     List<LinhaFechamento> linhasDaContaFixa(ContaFixaMes mes) {
