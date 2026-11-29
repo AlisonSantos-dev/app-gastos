@@ -137,9 +137,31 @@ class CalculadoraFechamentoTest {
         });
     }
 
+    @Test
+    @DisplayName("Saída da conta corrente entra positiva no total (o extrato mostra negativa)")
+    void contaCorrentePositiva() {
+        Conta corrente = new Conta("Santander", "Conta Santander", TipoConta.CORRENTE);
+        Transacao sitrex = saida(corrente, "PIX ENVIADO SITREX SERVICOS LTDA", "-28.00");
+        Transacao ifood = saida(corrente, "PIX ENVIADO IFOOD COM AGENCIA DE REST", "-24.24");
+        Transacao vitor = saida(corrente, "PIX ENVIADO Vitor Hugo de Souza Silva", "-4.00");
+        List.of(sitrex, ifood, vitor).forEach(t -> t.definirPessoa(alison, OrigemPessoa.CONTA));
+
+        List<LinhaFechamento> linhas = calculadora.montar(List.of(), List.of(sitrex, ifood, vitor), List.of());
+
+        assertThat(calculadora.totaisPorPessoa(linhas)).singleElement().satisfies(t -> {
+            assertThat(t.contaCorrente()).isEqualByComparingTo("56.24");
+            assertThat(t.total()).isEqualByComparingTo("56.24");
+        });
+    }
+
     // ------------------------------------------------------------------
     // Apoio
     // ------------------------------------------------------------------
+
+    private Transacao saida(Conta conta, String descricao, String valor) {
+        return new Transacao("pluggy-" + descricao.hashCode(), conta, Instant.parse("2026-11-14T15:00:00Z"),
+                new BigDecimal(valor), descricao, TipoMovimento.DEBITO, StatusTransacao.CONFIRMADA);
+    }
 
     private Transacao compra(String descricao, String valor, Cartao cartao) {
         Transacao t = new Transacao("pluggy-" + descricao.hashCode(), contaCartao, Instant.parse("2026-10-20T15:00:00Z"),
