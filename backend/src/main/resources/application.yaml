@@ -51,3 +51,14 @@ pluggy:
   api-key-duracao: 110m
   # Conexões com os bancos (uma por banco), separadas por vírgula no .env
   item-ids: ${PLUGGY_ITEM_IDS:}
+
+# Segurança: login com token (JWT)
+app:
+  seguranca:
+    # Chave secreta que assina os tokens. Nunca vai para o Git (fica no .env).
+    jwt-segredo: ${JWT_SECRET:}
+    # Quanto tempo o login vale antes de precisar entrar de novo
+    token-validade: 8h
+    # O primeiro administrador, criado na primeira vez que o app sobe sem nenhum usuário
+    admin-email: ${ADMIN_EMAIL:}
+    admin-senha: ${ADMIN_SENHA:}
