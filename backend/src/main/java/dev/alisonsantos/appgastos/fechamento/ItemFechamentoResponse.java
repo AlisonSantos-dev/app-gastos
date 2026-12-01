@@ -16,7 +16,7 @@ public record ItemFechamentoResponse(
         Long contaFixaMesId
 ) {
 
-    static ItemFechamentoResponse de(LinhaFechamento l) {
+    public static ItemFechamentoResponse de(LinhaFechamento l) {
         return new ItemFechamentoResponse(l.origem().name(), l.data(), l.descricao(), l.detalhe(),
                 l.valor(), l.valorTotal(), l.dividida(), l.transacaoId(), l.contaFixaMesId());
     }

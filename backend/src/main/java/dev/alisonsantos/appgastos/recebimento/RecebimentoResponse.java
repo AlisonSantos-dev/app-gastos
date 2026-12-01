@@ -15,7 +15,7 @@ public record RecebimentoResponse(
         String observacao
 ) {
 
-    static RecebimentoResponse de(Recebimento r) {
+    public static RecebimentoResponse de(Recebimento r) {
         return new RecebimentoResponse(r.getId(), r.getPessoa().getId(), r.getPessoa().getNome(),
                 r.getCompetencia(), r.getValor(), r.getData(),
                 r.getTransacao() == null ? null : r.getTransacao().getId(), r.getObservacao());
