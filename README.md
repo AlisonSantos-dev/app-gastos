@@ -40,6 +40,8 @@ flowchart LR
 9. O **fechamento do mês** junta cartões, conta corrente e contas fixas no total de cada pessoa, confere cada fatura contra o total oficial do banco e, quando publicado, vira uma foto congelada.
 10. Os **recebimentos** mostram quem já pagou o mês, com os Pix recebidos sugeridos pelo nome no extrato.
 
+O acesso é protegido por **login com token (JWT)**. O administrador vê e faz tudo; cada **membro** da família vê só o que é seu: os meses publicados, os pagamentos que fez, as contas fixas que pode ver, e pode contestar uma compra que não reconhece ("Não é minha").
+
 Toda decisão automática guarda a sua origem (banco, regra, cartão), e uma **edição manual nunca é sobrescrita**.
 
 Mais detalhes em [Arquitetura e decisões](docs/arquitetura.md).
@@ -49,7 +51,8 @@ Mais detalhes em [Arquitetura e decisões](docs/arquitetura.md).
 | Camada | Tecnologias |
 |---|---|
 | Backend | Java 21, Spring Boot 4, Spring Data JPA, PostgreSQL 17, Flyway |
-| Testes | JUnit 5, AssertJ |
+| Segurança | Spring Security, JWT (HS256), BCrypt |
+| Testes | JUnit 5, AssertJ, Testcontainers |
 | Planilhas | Apache POI |
 | Frontend | Angular (PWA), Tailwind CSS |
 | Integração | Open Finance via Pluggy |
@@ -107,10 +110,22 @@ Mais detalhes em [Arquitetura e decisões](docs/arquitetura.md).
 
 ### Testes
 
+Os testes de integração sobem um PostgreSQL descartável com o **Testcontainers**, então o **Docker precisa estar rodando**. Eles nunca tocam no banco de desenvolvimento.
+
 ```bash
 cd backend
 ./mvnw test
 ```
+
+### Segurança
+
+O `.env` precisa de três variáveis a mais:
+
+- `JWT_SECRET`: a chave que assina os tokens (pelo menos 32 caracteres). No PowerShell:
+  `$bytes = New-Object byte[] 48; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); [Convert]::ToBase64String($bytes)`
+- `ADMIN_EMAIL` e `ADMIN_SENHA`: o primeiro administrador, criado na primeira vez que o app sobe sem nenhum usuário.
+
+Depois, faça login em `POST /api/auth/login` e envie o token em todas as requisições: `Authorization: Bearer <token>`.
 
 ## Endpoints
 
@@ -139,6 +154,16 @@ cd backend
 | `GET` | `/api/fechamentos/{mês}` | O fechamento do mês (prévia ou publicado), com a conferência das faturas |
 | `POST` `DELETE` | `/api/fechamentos/{mês}/publicar` | Publica (congela) ou reabre o mês |
 | `GET` `POST` `DELETE` | `/api/recebimentos` | Quem já pagou o mês e as sugestões de Pix recebidos |
+| `POST` | `/api/auth/login` | Login: e-mail e senha → token (aberto) |
+| `GET` `POST` | `/api/auth/eu`, `/api/auth/senha` | O próprio usuário e a troca de senha |
+| `GET` `POST` `DELETE` | `/api/usuarios` | Cadastro de usuários (admin) |
+| `GET` `PUT` | `/api/contas-fixas/grupos` | Quem pode ver cada grupo de contas fixas (admin) |
+| `GET` `POST` | `/api/contestacoes` | As contestações dos membros, e a resposta (admin) |
+| `GET` | `/api/eu/meses` | **Membro:** os meses publicados, com o saldo de cada um |
+| `GET` | `/api/eu/contas-fixas/{mês}` | **Membro:** as contas fixas que ele pode ver |
+| `GET` `POST` | `/api/eu/contestacoes` | **Membro:** "Não é minha" |
+
+Todas as rotas, menos o login e o `/actuator/health`, exigem o token. As rotas `/api/eu` são de qualquer usuário logado (cada um vê só o que é seu); as outras, só do administrador.
 | `GET` | `/api/pluggy/status` | Status da conexão com a Pluggy |
 
 Filtros de `/api/transacoes`: `contaId`, `cartao`, `faturaId`, `tipo`, `somenteGastos`, `de`, `ate`, `texto`, `pagina` e `tamanho`.
@@ -160,7 +185,7 @@ app-gastos/
 - [x] **Fase 1:** Modelo de dados e integração com o Open Finance · `v0.1.0`
 - [x] **Fase 2:** Identificação das compras · `v0.2.0`
 - [x] **Fase 3:** Divisões, contas fixas e fechamento do mês · `v0.3.0`
-- [ ] **Fase 4:** Usuários, perfis e segurança · `v0.4.0`
+- [x] **Fase 4:** Usuários, perfis e segurança · `v0.4.0`
 - [ ] **Fase 5:** Frontend em Angular · `v0.5.0`
 - [ ] **Fase 6:** Automação e deploy · `v1.0.0`
 - [ ] **Fase 7:** Dashboard · `v1.1.0`

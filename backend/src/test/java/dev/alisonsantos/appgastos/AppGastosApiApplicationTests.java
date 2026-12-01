@@ -1,13 +1,20 @@
 package dev.alisonsantos.appgastos;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class AppGastosApiApplicationTests {
+/**
+ * O teste mais básico: o app inteiro sobe sem erro (todas as configurações,
+ * todas as migrations, todos os componentes).
+ *
+ * Agora ele usa o banco descartável do TesteDeIntegracao, e não mais o seu
+ * banco de verdade.
+ */
+@DisplayName("O app sobe")
+class AppGastosApiApplicationTests extends TesteDeIntegracao {
 
-	@Test
-	void contextLoads() {
-	}
-
+    @Test
+    @DisplayName("O contexto inteiro carrega, com todas as migrations")
+    void contextLoads() {
+    }
 }
