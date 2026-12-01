@@ -29,11 +29,12 @@ import java.nio.charset.StandardCharsets;
  * requisição traz o token no cabeçalho Authorization: Bearer <token>, e o
  * Spring Security confere a assinatura e a validade dele a cada vez.
  *
- * QUEM ACESSA O QUÊ (nesta etapa):
+ * QUEM ACESSA O QUÊ:
  *   POST /api/auth/login    qualquer um (é o login)
  *   /actuator/health        qualquer um (o "estou vivo" do servidor)
  *   /api/auth/**            qualquer usuário logado (ver a si mesmo, trocar a senha)
- *   /api/**                 só ADMIN (os membros ganham as rotas deles na Etapa 20)
+ *   /api/eu/**              qualquer usuário logado: a área do membro, só com o que é dele
+ *   /api/**                 só ADMIN
  *   o resto                 ninguém
  */
 @Configuration
@@ -55,6 +56,8 @@ public class SegurancaConfig {
                         // A página de erro interna do Spring (senão um 404 viraria 401)
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/auth/**").authenticated()
+                        // A área do membro: qualquer usuário logado, vendo só o que é dele
+                        .requestMatchers("/api/eu/**").authenticated()
                         .requestMatchers("/api/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(servidor -> servidor

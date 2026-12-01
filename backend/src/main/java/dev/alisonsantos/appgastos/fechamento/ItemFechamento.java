@@ -82,7 +82,8 @@ public class ItemFechamento {
         this.dividida = linha.dividida();
     }
 
-    LinhaFechamento paraLinha() {
+    /** A linha de volta no formato da calculadora (usada também pela área do membro). */
+    public LinhaFechamento paraLinha() {
         return new LinhaFechamento(pessoa, origem, transacaoId, contaFixaMesId, data, descricao, detalhe,
                 valor, valorTotal, dividida);
     }
