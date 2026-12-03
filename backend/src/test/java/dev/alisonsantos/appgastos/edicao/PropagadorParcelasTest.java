@@ -19,6 +19,9 @@ import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
 /**
  * Testes da cópia das edições entre parcelas da mesma compra.
  */
@@ -77,6 +80,31 @@ class PropagadorParcelasTest {
         assertThat(parcela2.getTipoLancamento()).isEqualTo(TipoLancamento.OUTRO);
         assertThat(parcela2.isContaNosGastos()).isFalse();
         assertThat(parcela2.isClassificacaoManual()).isTrue();
+    }
+
+    /**
+     * O Nubank coloca o número da parcela na descrição, e o Santander não.
+     * As duas formas precisam ser reconhecidas como a mesma compra.
+     */
+    @ParameterizedTest(name = "\"{0}\" e \"{1}\" são da mesma compra")
+    @CsvSource(value = {
+            "Dl *Hostingercombr 1/12 | Dl *Hostingercombr 12/12",
+            "Dl *Hostingercombr 2/12 | DL *HOSTINGERCOMBR 11/12",
+            "Deisieliglauciada 1/2   | Deisieliglauciada 2/2",
+            "ADONAI IND E COM DE ES  | ADONAI IND E COM DE ES",
+            "LOJA 3 / 10             | Loja 4/10"
+    }, delimiter = '|')
+    void mesmaCompra(String uma, String outra) {
+        assertThat(PropagadorParcelas.descricaoBase(uma)).isEqualTo(PropagadorParcelas.descricaoBase(outra));
+    }
+
+    @Test
+    @DisplayName("Compras diferentes continuam diferentes")
+    void comprasDiferentes() {
+        assertThat(PropagadorParcelas.descricaoBase("Dl *Hostingercombr 1/12"))
+                .isNotEqualTo(PropagadorParcelas.descricaoBase("Dl *Uberrides"));
+        assertThat(PropagadorParcelas.descricaoBase("LOJA 2025"))
+                .isEqualTo("LOJA 2025");
     }
 
     private Transacao parcela(int numero) {

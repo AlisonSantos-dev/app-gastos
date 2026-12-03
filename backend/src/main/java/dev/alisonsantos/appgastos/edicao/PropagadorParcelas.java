@@ -1,5 +1,6 @@
 package dev.alisonsantos.appgastos.edicao;
 
+import dev.alisonsantos.appgastos.comum.Texto;
 import dev.alisonsantos.appgastos.divisao.CalculadoraDivisao;
 import dev.alisonsantos.appgastos.transacao.OrigemClassificacao;
 import dev.alisonsantos.appgastos.transacao.OrigemDescricao;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Cuida das parcelas da mesma compra.
@@ -38,11 +40,7 @@ public class PropagadorParcelas {
         if (!podeAgrupar(transacao)) {
             return List.of(transacao);
         }
-        List<Transacao> parcelas = transacaoRepository.findParcelasDaMesmaCompra(
-                transacao.getCartao().getId(),
-                transacao.getDataCompra(),
-                transacao.getParcelaTotal(),
-                transacao.getDescricaoBanco());
+        List<Transacao> parcelas = irmas(transacao);
         if (parcelas.contains(transacao)) {
             return parcelas;
         }
@@ -59,12 +57,7 @@ public class PropagadorParcelas {
         if (!podeAgrupar(nova)) {
             return;
         }
-        Optional<Transacao> irmaEditada = transacaoRepository.findParcelasDaMesmaCompra(
-                        nova.getCartao().getId(),
-                        nova.getDataCompra(),
-                        nova.getParcelaTotal(),
-                        nova.getDescricaoBanco())
-                .stream()
+        Optional<Transacao> irmaEditada = irmas(nova).stream()
                 .filter(irma -> irma != nova && (irma.temEdicaoManual() || irma.isRevisada()))
                 // A edição mais recente é a que vale
                 .max(Comparator.comparing(Transacao::getAtualizadoEm,
@@ -105,6 +98,30 @@ public class PropagadorParcelas {
         if (origem.isRevisada()) {
             destino.marcarRevisada();
         }
+    }
+
+    /** As parcelas da mesma compra: as candidatas do banco com a mesma descrição base. */
+    private List<Transacao> irmas(Transacao transacao) {
+        String base = descricaoBase(transacao.getDescricaoBanco());
+        return transacaoRepository.findCandidatasMesmaCompra(
+                        transacao.getCartao().getId(),
+                        transacao.getDataCompra(),
+                        transacao.getParcelaTotal())
+                .stream()
+                .filter(candidata -> descricaoBase(candidata.getDescricaoBanco()).equals(base))
+                .toList();
+    }
+
+    /** O " 1/12", " 2/12"... no fim da descrição (com ou sem espaços em volta da barra). */
+    private static final Pattern NUMERO_DA_PARCELA = Pattern.compile("\\s*\\d{1,2}\\s*/\\s*\\d{1,2}\\s*$");
+
+    /**
+     * A descrição sem o número da parcela, normalizada.
+     * "Dl *Hostingercombr 2/12" e "DL *HOSTINGERCOMBR 11/12" viram "DL *HOSTINGERCOMBR".
+     */
+    static String descricaoBase(String descricao) {
+        String semNumero = NUMERO_DA_PARCELA.matcher(descricao == null ? "" : descricao).replaceFirst("");
+        return Texto.normalizar(semNumero);
     }
 
     /** Para agrupar parcelas, precisa ser parcelada e ter cartão e data da compra. */
