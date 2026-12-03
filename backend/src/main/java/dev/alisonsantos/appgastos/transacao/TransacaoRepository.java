@@ -40,24 +40,25 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long>,
     List<Transacao> findByContaIdAndCartaoIsNull(Long contaId);
 
     /**
-     * Todas as parcelas de uma mesma compra.
+     * As CANDIDATAS a parcelas da mesma compra: o mesmo cartão, a mesma
+     * data da compra e o mesmo número de parcelas.
      *
-     * A Pluggy não manda um "id da compra", então as parcelas são
-     * reconhecidas pelo que elas têm em comum: o mesmo cartão, a mesma
-     * data da compra, o mesmo número de parcelas e a mesma descrição.
+     * A descrição é conferida depois, em Java (PropagadorParcelas), porque
+     * cada banco escreve de um jeito: o Santander repete a mesma descrição
+     * em todas as parcelas, mas o Nubank coloca o número da parcela dentro
+     * dela ("Dl *Hostingercombr 1/12", "2/12"...). Comparar no SQL com "="
+     * separava as parcelas do Nubank como se fossem compras diferentes.
      */
     @Query("""
             SELECT t FROM Transacao t
             WHERE t.cartao.id = :cartaoId
               AND t.dataCompra = :dataCompra
               AND t.parcelaTotal = :parcelaTotal
-              AND t.descricaoBanco = :descricaoBanco
             ORDER BY t.parcelaNumero
             """)
-    List<Transacao> findParcelasDaMesmaCompra(@Param("cartaoId") Long cartaoId,
+    List<Transacao> findCandidatasMesmaCompra(@Param("cartaoId") Long cartaoId,
                                               @Param("dataCompra") Instant dataCompra,
-                                              @Param("parcelaTotal") Short parcelaTotal,
-                                              @Param("descricaoBanco") String descricaoBanco);
+                                              @Param("parcelaTotal") Short parcelaTotal);
 
     /**
      * Marca como revisados, de uma vez, todos os gastos anteriores a uma data.
