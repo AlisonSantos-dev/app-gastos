@@ -1,26 +1,125 @@
 <h1>Olá, {{ auth.nome() }}! 👋</h1>
-<p class="suave">Este é o começo do App Gastos. As telas chegam nas próximas etapas.</p>
 
-<section class="cartao teste-api">
-  <h2>Conexão com a API</h2>
+@if (!auth.ehAdmin()) {
+  <!-- ===================== MEMBRO ===================== -->
+  <p class="suave">Em breve você vai ver aqui o resumo dos seus gastos de cada mês.</p>
+} @else {
+  <!-- ===================== ADMIN ===================== -->
 
-  @if (eu(); as usuario) {
-    <!-- "as usuario" dá um nome curto para o valor dentro do bloco -->
-    <p class="ok">✅ Login funcionando: a API reconheceu o seu token.</p>
-    <dl>
-      <dt>E-mail</dt>
-      <dd>{{ usuario.email }}</dd>
-      <dt>Perfil</dt>
-      <dd>{{ usuario.perfil }}</dd>
-      <dt>Pessoa</dt>
-      <dd>{{ usuario.pessoa ?? '—' }}</dd>
-      <dt>Último acesso</dt>
-      <!-- o pipe "date" formata a data no padrão brasileiro -->
-      <dd>{{ usuario.ultimoAcesso | date: 'dd/MM/yyyy HH:mm' }}</dd>
-    </dl>
-  } @else if (erro()) {
-    <p class="aviso-erro">{{ erro() }}</p>
-  } @else {
-    <p class="suave">Consultando a API...</p>
+  <!-- Escolha do mês -->
+  <div class="seletor-mes">
+    <button type="button" class="botao discreto" (click)="mudarMes(-1)" aria-label="Mês anterior">‹</button>
+    <div class="mes">
+      <strong>{{ titulo() }}</strong>
+      <small class="suave">faturas que vencem neste mês</small>
+    </div>
+    <button type="button" class="botao discreto" (click)="mudarMes(1)" aria-label="Próximo mês">›</button>
+
+    @if (fechamento(); as f) {
+      <span class="selo" [class.publicado]="f.status === 'PUBLICADO'">
+        {{ f.status === 'PUBLICADO' ? 'Publicado' : 'Prévia' }}
+      </span>
+    }
+  </div>
+
+  <!-- Aviso da caixa -->
+  @if (caixa(); as c) {
+    @if (c.total > 0) {
+      <a routerLink="/caixa" class="cartao aviso-caixa">
+        <span class="icone" aria-hidden="true">📥</span>
+        <span>
+          <strong>{{ c.total }} {{ c.total === 1 ? 'compra espera' : 'compras esperam' }} sua revisão</strong>
+          <small class="suave">{{ c.semDono }} sem dono · {{ c.semLegenda }} sem nome</small>
+        </span>
+        <span class="seta" aria-hidden="true">›</span>
+      </a>
+    } @else {
+      <p class="cartao caixa-vazia">✅ Caixa em dia: nenhuma compra esperando revisão.</p>
+    }
   }
-</section>
+
+  @if (erro()) {
+    <p class="aviso-erro">{{ erro() }}</p>
+  }
+
+  @if (carregando() && !fechamento()) {
+    <p class="suave">Carregando o resumo...</p>
+  }
+
+  @if (fechamento(); as f) {
+    <!-- Quanto cada pessoa deve -->
+    <section>
+      <h2>Quanto cada um deve</h2>
+      <div class="grade">
+        <app-cartao-resumo titulo="Total do mês" [valor]="f.totalGeral" cor="var(--primaria)" />
+
+        <!-- um cartão para cada pessoa (o mesmo componente, repetido) -->
+        @for (p of pessoas(); track p.pessoaId) {
+          <app-cartao-resumo [titulo]="p.pessoa" [valor]="p.total" [cor]="p.cor" [detalhe]="detalhe(p)" />
+        }
+
+        @if (f.semDono && f.semDono.total !== 0) {
+          <app-cartao-resumo
+            titulo="Sem dono"
+            [valor]="f.semDono.total"
+            cor="var(--alerta)"
+            [detalhe]="f.semDono.itens + ' itens para definir'"
+          />
+        }
+      </div>
+      @if (pessoas().length === 0) {
+        <p class="suave">Nenhum gasto neste mês.</p>
+      }
+    </section>
+
+    <!-- As faturas batem com o banco? -->
+    <section>
+      <h2>
+        Conferência das faturas
+        @if (faturasOk().total > 0) {
+          <small class="suave">{{ faturasOk().batem }} de {{ faturasOk().total }} batem</small>
+        }
+      </h2>
+      @if (f.conferencia.length === 0) {
+        <p class="suave">Nenhuma fatura com vencimento neste mês.</p>
+      } @else {
+        <div class="cartao tabela-rolavel">
+          <table>
+            <thead>
+              <tr>
+                <th>Cartão</th>
+                <th>Vencimento</th>
+                <th class="num">Banco</th>
+                <th class="num">App</th>
+                <th class="num">Diferença</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fat of f.conferencia; track fat.faturaId) {
+                <tr>
+                  <td>{{ fat.bate ? '✅' : '⚠️' }} {{ fat.cartao }}</td>
+                  <td>{{ fat.vencimento | date: 'dd/MM/yyyy' }}</td>
+                  <td class="num">{{ fat.totalOficial | currency: 'BRL' }}</td>
+                  <td class="num">{{ fat.somaApp | currency: 'BRL' }}</td>
+                  <td class="num" [class.ruim]="!fat.bate">{{ fat.diferenca | currency: 'BRL' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- Alertas do fechamento -->
+    @if (f.alertas.length > 0) {
+      <section>
+        <h2>Alertas</h2>
+        <ul class="alertas">
+          @for (a of f.alertas; track $index) {
+            <li [class.bloqueante]="a.bloqueante">{{ a.bloqueante ? '⛔' : '⚠️' }} {{ a.mensagem }}</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}

@@ -1,0 +1,159 @@
+<header class="topo">
+  <div>
+    <h1>Caixa de entrada</h1>
+    <p class="suave">Compras que precisam da sua revisão: escolha o dono ou confirme como estão.</p>
+  </div>
+</header>
+
+<!-- Abas de filtro -->
+<nav class="abas" aria-label="Filtrar">
+  @for (f of filtros; track f.rotulo) {
+    <button type="button" class="aba" [class.ativa]="motivo() === f.motivo" (click)="trocarFiltro(f.motivo)">
+      {{ f.rotulo }}
+      @if (contagem(f.motivo) !== null) {
+        <span class="contador">{{ contagem(f.motivo) }}</span>
+      }
+    </button>
+  }
+</nav>
+
+<!-- Barra de ações em lote -->
+<div class="acoes-lote">
+  <label class="marcar-todos">
+    <input type="checkbox" [checked]="todosMarcados()" (change)="alternarTodos()" [disabled]="itens().length === 0" />
+    Marcar todas
+  </label>
+
+  <button
+    type="button"
+    class="botao primario"
+    [disabled]="selecionados().size === 0"
+    (click)="confirmarSelecionados()"
+  >
+    Confirmar marcadas ({{ selecionados().size }})
+  </button>
+
+  <div class="confirmar-ate">
+    <!--
+      [(ngModel)] = "ligação nos dois sentidos": o que você digita vai para a
+      variável dataLimite, e se a variável mudar, o campo muda também.
+    -->
+    <input type="date" [(ngModel)]="dataLimite" aria-label="Data limite" />
+    <button type="button" class="botao discreto" [disabled]="!dataLimite" (click)="confirmarAte()">
+      Confirmar tudo até a data
+    </button>
+  </div>
+</div>
+
+@if (mensagem(); as m) {
+  <p class="mensagem" [class.aviso]="m.tipo === 'aviso'" role="status">{{ m.texto }}</p>
+}
+
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+
+<!-- A lista -->
+@if (!carregando() && itens().length === 0 && !erro()) {
+  <p class="cartao vazio">✅ Nada por aqui. Tudo revisado!</p>
+}
+
+<ul class="lista">
+  @for (item of itens(); track item.id) {
+    <li class="item" [class.ocupado]="ocupados().has(item.id)">
+      <!-- coluna 1: marcar -->
+      <input
+        type="checkbox"
+        class="marcar"
+        [checked]="selecionados().has(item.id)"
+        (change)="alternarSelecao(item.id)"
+        [attr.aria-label]="'Marcar ' + item.descricao"
+      />
+
+      <!-- coluna 2: o que é -->
+      <div class="o-que">
+        <div class="linha-1">
+          <strong>{{ item.descricao }}</strong>
+          @if (item.parcela) {
+            <span class="etiqueta">{{ item.parcela }}</span>
+          }
+          @for (m of item.motivos; track m) {
+            <span class="etiqueta pendencia">{{ m === 'SEM_DONO' ? 'sem dono' : 'sem nome' }}</span>
+          }
+        </div>
+        <div class="linha-2 suave">
+          {{ item.data | date: 'dd/MM/yyyy' }}
+          · {{ item.cartao ? 'cartão ' + item.cartao : item.conta }}
+          @if (mostrarDescricaoBanco(item)) {
+            · <span class="banco">{{ item.descricaoBanco }}</span>
+          }
+        </div>
+      </div>
+
+      <!-- coluna 3: valor -->
+      <strong class="valor" [class.credito]="item.valor < 0">{{ item.valor | currency: 'BRL' }}</strong>
+
+      <!-- coluna 4: dono -->
+      <div class="dono">
+        @if (item.pessoa) {
+          <app-chip-pessoa [nome]="item.pessoa.nome" [cor]="item.pessoa.cor" />
+        } @else {
+          <span class="sem-dono">sem dono</span>
+        }
+
+        <!-- Cartão compartilhado: atalhos para quem costuma usar -->
+        @if (item.candidatos.length > 0) {
+          <div class="candidatos">
+            @for (c of item.candidatos; track c.id) {
+              <button
+                type="button"
+                class="candidato"
+                [class.sugerido]="item.sugestao?.id === c.id"
+                [disabled]="ocupados().has(item.id)"
+                (click)="definirDono(item, c.id)"
+              >
+                {{ c.nome }}
+              </button>
+            }
+          </div>
+        }
+
+        <!-- Qualquer pessoa (o valor escolhido vai direto para definirDono) -->
+        <select
+          #escolha
+          [disabled]="ocupados().has(item.id)"
+          (change)="definirDono(item, escolha.value); escolha.value = ''"
+          aria-label="Escolher outro dono"
+        >
+          <option value="">{{ item.pessoa ? 'Trocar dono…' : 'Escolher dono…' }}</option>
+          @for (p of pessoas(); track p.id) {
+            <option [value]="p.id">{{ p.nome }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- coluna 5: confirmar -->
+      <button
+        type="button"
+        class="botao discreto confirmar"
+        [disabled]="!item.pessoa || ocupados().has(item.id)"
+        [title]="item.pessoa ? 'Está certo assim' : 'Escolha o dono primeiro'"
+        (click)="confirmar(item)"
+      >
+        ✓ Confirmar
+      </button>
+    </li>
+  }
+</ul>
+
+@if (carregando()) {
+  <p class="suave centro">Carregando...</p>
+}
+
+@if (temMais() && !carregando()) {
+  <div class="centro">
+    <button type="button" class="botao discreto" (click)="carregarMais()">
+      Carregar mais ({{ itens().length }} de {{ totalElementos() }})
+    </button>
+  </div>
+}
