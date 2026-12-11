@@ -62,3 +62,9 @@ app:
     # O primeiro administrador, criado na primeira vez que o app sobe sem nenhum usuário
     admin-email: ${ADMIN_EMAIL:}
     admin-senha: ${ADMIN_SENHA:}
+
+  # Quem pode chamar a API pelo navegador (o frontend Angular).
+  # Em desenvolvimento, o Angular roda em http://localhost:4200.
+  # Para mais de uma origem, separe por vírgula no .env (CORS_ORIGENS).
+  cors:
+    origens: ${CORS_ORIGENS:http://localhost:4200}
