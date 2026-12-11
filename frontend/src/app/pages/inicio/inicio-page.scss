@@ -26,26 +26,6 @@ h2 {
   gap: 12px;
   margin: 16px 0 20px;
   flex-wrap: wrap;
-
-  .botao {
-    padding: 6px 14px;
-    font-size: 18px;
-  }
-}
-
-.mes {
-  display: flex;
-  flex-direction: column;
-  min-width: 170px;
-  text-align: center;
-
-  strong {
-    font-size: 17px;
-  }
-
-  small {
-    font-size: 12px;
-  }
 }
 
 .selo {
