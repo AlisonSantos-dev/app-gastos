@@ -5,6 +5,7 @@
  *   /login         -> tela de login (aberta para todos)
  *   /inicio        -> tela inicial (só logado)
  *   /caixa         -> caixa de entrada (só ADMIN)
+ *   /transacoes    -> lista e edição das transações (só ADMIN)
  *   /              -> manda para /inicio
  *   qualquer outra -> manda para /inicio
  *
@@ -20,6 +21,7 @@ import { Shell } from './layout/shell/shell';
 import { LoginPage } from './pages/login/login-page';
 import { InicioPage } from './pages/inicio/inicio-page';
 import { CaixaPage } from './pages/caixa/caixa-page';
+import { TransacoesPage } from './pages/transacoes/transacoes-page';
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage, title: 'Entrar · App Gastos' },
@@ -31,7 +33,13 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       { path: 'inicio', component: InicioPage, title: 'Início · App Gastos' },
       { path: 'caixa', component: CaixaPage, canActivate: [adminGuard], title: 'Caixa · App Gastos' },
-      // As próximas etapas entram aqui: transacoes, fechamento, cadastros...
+      {
+        path: 'transacoes',
+        component: TransacoesPage,
+        canActivate: [adminGuard],
+        title: 'Transações · App Gastos',
+      },
+      // As próximas etapas entram aqui: fechamento, recebimentos, cadastros...
     ],
   },
   { path: '**', redirectTo: '' },

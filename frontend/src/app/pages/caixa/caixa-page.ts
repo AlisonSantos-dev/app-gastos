@@ -14,6 +14,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { CaixaService } from '../../servicos/caixa.service';
 import { PessoaService } from '../../servicos/pessoa.service';
@@ -30,7 +31,7 @@ const TAMANHO_PAGINA = 50;
 
 @Component({
   selector: 'app-caixa-page',
-  imports: [CurrencyPipe, DatePipe, FormsModule, ChipPessoa],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, ChipPessoa],
   templateUrl: './caixa-page.html',
   styleUrl: './caixa-page.scss',
 })
@@ -228,6 +229,14 @@ export class CaixaPage {
   }
 
   // ======================================================= apoio para o HTML
+
+  /**
+   * O texto usado para abrir esta compra na tela de Transações:
+   * a descrição do banco sem o número da parcela ("Dl *Hostinger 1/12" vira "Dl *Hostinger").
+   */
+  textoBusca(item: ItemCaixa): string {
+    return item.descricaoBanco.replace(/\s*\d{1,2}\s*\/\s*\d{1,2}\s*$/, '').trim();
+  }
 
   /** A descrição do banco só aparece se for diferente do nome mostrado */
   mostrarDescricaoBanco(item: ItemCaixa): boolean {

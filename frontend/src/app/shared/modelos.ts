@@ -114,3 +114,108 @@ export interface Fechamento {
   conferencia: ConferenciaFatura[];
   alertas: Alerta[];
 }
+
+// ---------------------------------------------------------------- transações (Etapa 24)
+
+/** Uma parte de uma compra dividida (ParteDivisaoResponse) */
+export interface ParteDivisao {
+  pessoaId: number;
+  pessoa: string;
+  valor: number;
+  percentual: number | null;
+}
+
+/** TransacaoResponse: um lançamento completo */
+export interface Transacao {
+  id: number;
+  data: string;
+  descricao: string;               // o nome que aparece (o seu, o da regra ou o do banco)
+  descricaoBanco: string;          // como veio do banco
+  origemDescricao: string;         // BANCO, REGRA ou MANUAL
+  valor: number;
+  status: string;
+  tipoLancamento: string;          // COMPRA, ESTORNO, TARIFA, PAGAMENTO_FATURA...
+  contaNosGastos: boolean;
+  pessoa: string | null;           // nome do dono
+  origemPessoa: string | null;     // CARTAO, CONTA, REGRA, MANUAL, DIVISAO
+  divisao: ParteDivisao[];         // vazio = não dividida
+  categoria: string | null;
+  categoriaManual: boolean;
+  origemClassificacao: string | null;
+  regraId: number | null;
+  conta: string;
+  cartao: string | null;
+  parcela: string | null;
+  faturaVencimento: string | null;
+  categoriaPluggy: string | null;
+  estabelecimento: string | null;
+  observacao: string | null;
+}
+
+/** Os filtros da lista de transações (viram ?texto=...&de=... na URL da API) */
+export interface FiltroTransacoes {
+  texto?: string;
+  de?: string;        // "2026-11-01"
+  ate?: string;
+  cartao?: string;    // últimos 4 dígitos
+  somenteGastos?: boolean;
+}
+
+/**
+ * EdicaoTransacaoRequest: só os campos que você quer mudar.
+ * O "?" quer dizer "opcional": campo que não vai no JSON não é alterado.
+ */
+export interface EdicaoTransacao {
+  descricao?: string;
+  restaurarDescricao?: boolean;
+  categoria?: string;
+  restaurarCategoria?: boolean;
+  pessoaId?: number;
+  restaurarPessoa?: boolean;
+  contaNosGastos?: boolean;
+  observacao?: string;
+  propagarParcelas?: boolean;
+}
+
+/** EdicaoTransacaoResponse e DivisaoResponse: quantas mudaram (contando parcelas) */
+export interface ResultadoEdicao {
+  quantidade: number;
+  transacoes: Transacao[];
+}
+
+export type ModoDivisao = 'IGUAL' | 'VALOR' | 'PERCENTUAL';
+
+/** DivisaoRequest */
+export interface PedidoDivisao {
+  modo: ModoDivisao;
+  partes: { pessoaId: number; valor?: number; percentual?: number }[];
+  propagarParcelas: boolean;
+}
+
+/** DivisaoSalvaResponse: um "molde" de divisão (ex.: Pais 50/50) */
+export interface DivisaoSalva {
+  id: number;
+  nome: string;
+  modo: string;
+  ativa: boolean;
+  partes: { pessoaId: number; pessoa: string; percentual: number }[];
+}
+
+/** RegraRequest (só os campos que usamos aqui) */
+export interface PedidoRegra {
+  tipoChave: 'DESCRICAO_CONTEM' | 'DESCRICAO_IGUAL';
+  valorChave: string;
+  cartaoFinal?: string;
+  descricao?: string;
+  categoria?: string;
+  pessoaId?: number;
+}
+
+/** RegraResponse (só os campos que usamos aqui) */
+export interface Regra {
+  id: number;
+  valorChave: string;
+  descricao: string | null;
+  pessoa: string | null;
+  usos: number;   // em quantas compras a regra já foi aplicada
+}
