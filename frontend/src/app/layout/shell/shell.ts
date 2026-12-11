@@ -24,7 +24,7 @@ const MENU_ADMIN: ItemMenu[] = [
   { rotulo: 'Transações', icone: '💳', rota: '/transacoes', pronto: true },
   { rotulo: 'Fechamento', icone: '📊', rota: '/fechamento', pronto: true },
   { rotulo: 'Recebimentos', icone: '💰', rota: '/recebimentos', pronto: true },
-  { rotulo: 'Cadastros', icone: '⚙️', rota: '/cadastros', pronto: false },
+  { rotulo: 'Cadastros', icone: '⚙️', rota: '/cadastros', pronto: true },
 ];
 
 // Menu de quem é membro (Gabi, mãe, pai): só o que é dele

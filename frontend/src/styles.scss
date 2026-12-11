@@ -148,3 +148,196 @@ h3 {
   padding: 10px 12px;
   margin-bottom: var(--espaco);
 }
+
+/* ---------- Peças das telas de cadastro (Etapa 26) ---------- */
+
+/* Tabela padrão */
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--borda);
+    vertical-align: middle;
+  }
+
+  th {
+    color: var(--texto-suave);
+    font-weight: 500;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tr.inativa td {
+    opacity: 0.5;
+  }
+
+  .num {
+    text-align: right;
+  }
+
+  .acoes {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+/* Cartão que envolve a tabela, com rolagem para o lado no celular */
+.tabela-cartao {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  overflow-x: auto;
+}
+
+/* Formulário de cadastro (o painel que abre em cima da lista) */
+.formulario-cadastro {
+  background: var(--superficie);
+  border: 1px solid var(--primaria);
+  border-radius: var(--raio);
+  padding: 18px;
+  margin-bottom: 16px;
+
+  h2 {
+    font-size: 17px;
+    margin-bottom: 14px;
+  }
+
+  .grade-campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0 16px;
+  }
+
+  .campo select {
+    background: var(--superficie-2);
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    color: var(--texto);
+    font: inherit;
+    padding: 10px 12px;
+  }
+
+  .botoes {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+}
+
+.caixinha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.etiqueta {
+  display: inline-block;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto-suave);
+  font-size: 11px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.botao.pequeno {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.barra-cadastro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  .direita {
+    margin-left: auto;
+  }
+}
+
+.mensagem-ok {
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  border-radius: 8px;
+  color: var(--sucesso);
+  padding: 10px 12px;
+}
+
+.bolinha-cor {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--borda);
+  vertical-align: middle;
+}
+
+.suave-texto {
+  color: var(--texto-suave);
+}
+
+.titulo-secao {
+  font-size: 17px;
+  margin: 24px 0 10px;
+}
+
+.formulario-cadastro .subtitulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 6px 0 8px;
+}
+
+.formulario-cadastro .candidatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.barra-cadastro .busca {
+  background: var(--superficie-2);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  color: var(--texto);
+  font: inherit;
+  padding: 9px 12px;
+  min-width: 220px;
+}
+
+.tabela .chave {
+  margin-left: 6px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+}
+
+/* O Angular remove os espaços entre as tags; estas margens fazem o papel deles */
+.tabela td .suave-texto,
+.tabela td .etiqueta {
+  margin-left: 6px;
+}
+
+.bolinha-cor {
+  margin-right: 8px;
+}
+
+/* O seletor de cor (input type="color") precisa de altura para mostrar a cor */
+.campo input[type='color'] {
+  width: 90px;
+  height: 44px;
+  padding: 4px;
+  cursor: pointer;
+}
