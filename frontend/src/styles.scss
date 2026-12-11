@@ -1,1 +1,150 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * ESTILO GLOBAL: vale para TODAS as telas.
+ *
+ * O tema escuro inteiro sai das "variáveis CSS" abaixo (--fundo, --texto...).
+ * Para mudar uma cor no app todo, basta mudar aqui.
+ * Nos componentes, usamos assim: color: var(--texto);
+ */
+:root {
+  /* Fundos, do mais escuro para o mais claro */
+  --fundo: #0f1115;
+  --superficie: #171a21;     /* cartões, menu */
+  --superficie-2: #1f2430;   /* campos, itens com o mouse em cima */
+  --borda: #2a3040;
+
+  /* Textos */
+  --texto: #e6e8ee;
+  --texto-suave: #9aa3b2;
+
+  /* Cor principal (botões, item ativo do menu) */
+  --primaria: #60a5fa;
+  --primaria-escura: #3b82f6;
+  --sobre-primaria: #0b1220;  /* texto em cima da cor principal */
+
+  /* Situações */
+  --sucesso: #34d399;
+  --alerta: #fbbf24;
+  --erro: #f87171;
+
+  /* Medidas */
+  --raio: 10px;
+  --espaco: 16px;
+
+  color-scheme: dark; /* barras de rolagem e campos nativos no modo escuro */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--primaria);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 8px;
+  line-height: 1.25;
+}
+
+/* ---------- Peças reutilizáveis (usadas em várias telas) ---------- */
+
+.cartao {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: calc(var(--espaco) * 1.5);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--espaco);
+
+  label {
+    font-size: 13px;
+    color: var(--texto-suave);
+  }
+
+  input {
+    background: var(--superficie-2);
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    color: var(--texto);
+    font: inherit;
+    padding: 10px 12px;
+    outline: none;
+
+    &:focus {
+      border-color: var(--primaria);
+    }
+  }
+
+  .dica-erro {
+    color: var(--erro);
+    font-size: 13px;
+  }
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 16px;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &.primario {
+    background: var(--primaria);
+    color: var(--sobre-primaria);
+
+    &:hover:not(:disabled) {
+      background: var(--primaria-escura);
+    }
+  }
+
+  &.discreto {
+    background: transparent;
+    border-color: var(--borda);
+    color: var(--texto);
+
+    &:hover:not(:disabled) {
+      background: var(--superficie-2);
+    }
+  }
+}
+
+.aviso-erro {
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  border-radius: 8px;
+  color: var(--erro);
+  padding: 10px 12px;
+  margin-bottom: var(--espaco);
+}

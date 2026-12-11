@@ -1,0 +1,85 @@
+/* Estilo SÓ da tela de login (não vaza para as outras telas) */
+
+.pagina {
+  min-height: 100vh;
+  display: grid;
+  place-items: center; /* centraliza o cartão na tela */
+  padding: 16px;
+}
+
+.caixa-login {
+  width: 100%;
+  max-width: 380px;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+
+  h1 {
+    font-size: 22px;
+    margin: 0;
+  }
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--primaria);
+  color: var(--sobre-primaria);
+  font-weight: 800;
+}
+
+.subtitulo {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.aviso-info {
+  background: rgba(96, 165, 250, 0.1);
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 16px;
+}
+
+.senha {
+  position: relative;
+  display: flex;
+
+  input {
+    flex: 1;
+    width: 100%;
+    min-width: 0; /* deixa o campo encolher para caber no cartão */
+    padding-right: 84px; /* espaço para o botão Mostrar */
+  }
+}
+
+.ver-senha {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+
+  &:hover {
+    color: var(--texto);
+  }
+}
+
+.entrar {
+  width: 100%;
+  margin-top: 8px;
+}

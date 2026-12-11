@@ -1,0 +1,32 @@
+.suave {
+  color: var(--texto-suave);
+}
+
+.teste-api {
+  margin-top: 24px;
+  max-width: 520px;
+
+  h2 {
+    font-size: 17px;
+  }
+}
+
+.ok {
+  color: var(--sucesso);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 8px 12px;
+  margin: 16px 0 0;
+}
+
+dt {
+  color: var(--texto-suave);
+}
+
+dd {
+  margin: 0;
+  word-break: break-all;
+}

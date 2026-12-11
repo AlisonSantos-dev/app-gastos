@@ -1,0 +1,61 @@
+<!--
+  A moldura do app logado.
+
+  Novidades de sintaxe aqui:
+    @for (item of lista; track item.rota) { ... }   repete o bloco para cada item (como um for do Java)
+                                                     o "track" diz como identificar cada item
+    routerLink="/caminho"                            um link que troca de tela SEM recarregar a página
+    routerLinkActive="ativo"                         coloca a classe "ativo" no link da tela atual
+    [class.aberto]="condicao"                        liga/desliga a classe "aberto" conforme a condição
+-->
+<div class="app" [class.menu-aberto]="menuAberto()">
+  <!-- Menu lateral -->
+  <aside class="menu" aria-label="Menu principal">
+    <div class="marca">
+      <span class="logo" aria-hidden="true">R$</span>
+      <strong>App Gastos</strong>
+    </div>
+
+    <nav>
+      @for (item of itens(); track item.rota) {
+        @if (item.pronto) {
+          <a [routerLink]="item.rota" routerLinkActive="ativo" class="item" (click)="fecharMenu()">
+            <span class="icone" aria-hidden="true">{{ item.icone }}</span>
+            {{ item.rotulo }}
+          </a>
+        } @else {
+          <span class="item desabilitado" title="Chega nas próximas etapas">
+            <span class="icone" aria-hidden="true">{{ item.icone }}</span>
+            {{ item.rotulo }}
+            <small class="em-breve">em breve</small>
+          </span>
+        }
+      }
+    </nav>
+
+    <div class="usuario">
+      <span class="avatar" aria-hidden="true">{{ inicial() }}</span>
+      <div class="dados">
+        <strong>{{ auth.nome() }}</strong>
+        <small>{{ auth.ehAdmin() ? 'Administrador' : 'Membro' }}</small>
+      </div>
+      <button type="button" class="botao discreto sair" (click)="auth.sair()">Sair</button>
+    </div>
+  </aside>
+
+  <!-- Fundo escuro atrás do menu, no celular (clicar fecha o menu) -->
+  <div class="cortina" (click)="fecharMenu()"></div>
+
+  <!-- Área da direita: barra de cima + a tela atual -->
+  <div class="conteudo">
+    <header class="barra">
+      <button type="button" class="hamburguer" (click)="alternarMenu()" aria-label="Abrir menu">☰</button>
+      <strong class="titulo-celular">App Gastos</strong>
+    </header>
+
+    <main class="tela">
+      <!-- Aqui o Angular coloca a tela da rota atual (Início, Caixa...) -->
+      <router-outlet />
+    </main>
+  </div>
+</div>

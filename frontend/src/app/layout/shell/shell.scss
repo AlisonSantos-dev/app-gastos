@@ -1,0 +1,212 @@
+/*
+ * Layout:
+ *   - computador (tela larga): menu fixo à esquerda, conteúdo à direita
+ *   - celular (até 860px): menu escondido, abre por cima pelo botão ☰
+ */
+$largura-menu: 256px;
+$celular: 860px;
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ---------- Menu lateral ---------- */
+.menu {
+  width: $largura-menu;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+  border-right: 1px solid var(--borda);
+  padding: 16px 12px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 20px;
+  font-size: 17px;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--primaria);
+  color: var(--sobre-primaria);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: var(--texto);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--superficie-2);
+  }
+
+  /* o item da tela atual (classe colocada pelo routerLinkActive) */
+  &.ativo {
+    background: rgba(96, 165, 250, 0.14);
+    color: var(--primaria);
+    font-weight: 600;
+  }
+
+  &.desabilitado {
+    color: var(--texto-suave);
+    cursor: default;
+
+    &:hover {
+      background: transparent;
+    }
+  }
+}
+
+.icone {
+  width: 20px;
+  text-align: center;
+}
+
+.em-breve {
+  margin-left: auto;
+  font-size: 11px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--borda);
+  padding: 14px 6px 0;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--superficie-2);
+  border: 1px solid var(--borda);
+  font-weight: 700;
+}
+
+.dados {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+
+  strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  small {
+    color: var(--texto-suave);
+  }
+}
+
+.sair {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* ---------- Área de conteúdo ---------- */
+.conteudo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.barra {
+  display: none; /* só aparece no celular */
+}
+
+.tela {
+  padding: 24px;
+  max-width: 1200px;
+  width: 100%;
+}
+
+.cortina {
+  display: none;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: $celular) {
+  .menu {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 20;
+    transform: translateX(-100%); /* escondido fora da tela */
+    transition: transform 0.2s ease;
+  }
+
+  .app.menu-aberto {
+    .menu {
+      transform: translateX(0); /* desliza para dentro */
+    }
+
+    .cortina {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  .barra {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--superficie);
+    border-bottom: 1px solid var(--borda);
+    padding: 10px 16px;
+  }
+
+  .hamburguer {
+    background: transparent;
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    color: var(--texto);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 10px;
+  }
+
+  .tela {
+    padding: 16px;
+  }
+}

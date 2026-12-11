@@ -1,0 +1,66 @@
+<!--
+  O HTML da tela de login.
+
+  Sintaxes do Angular que aparecem aqui:
+    @if (condicao) { ... }   mostra o bloco só se a condição for verdadeira
+    {{ valor }}              mostra um valor na tela
+    (evento)="metodo()"      chama um método quando o evento acontece (clique, envio...)
+    [propriedade]="valor"    liga uma propriedade do HTML a um valor da classe
+-->
+<main class="pagina">
+  <section class="cartao caixa-login">
+    <header class="topo">
+      <span class="logo" aria-hidden="true">R$</span>
+      <div>
+        <h1>App Gastos</h1>
+        <p class="subtitulo">Controle de gastos da família</p>
+      </div>
+    </header>
+
+    @if (expirou()) {
+      <p class="aviso-info">Sua sessão expirou. Entre de novo.</p>
+    }
+
+    @if (erro()) {
+      <p class="aviso-erro" role="alert">{{ erro() }}</p>
+    }
+
+    <!-- (ngSubmit) dispara ao clicar em Entrar OU apertar Enter num campo -->
+    <form [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" formControlName="email" autocomplete="username" autofocus />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="dica-erro">Informe um e-mail válido.</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <div class="senha">
+          <input
+            id="senha"
+            [type]="mostrarSenha() ? 'text' : 'password'"
+            formControlName="senha"
+            autocomplete="current-password"
+          />
+          <button
+            type="button"
+            class="ver-senha"
+            (click)="mostrarSenha.set(!mostrarSenha())"
+            [attr.aria-label]="mostrarSenha() ? 'Esconder senha' : 'Mostrar senha'"
+          >
+            {{ mostrarSenha() ? 'Esconder' : 'Mostrar' }}
+          </button>
+        </div>
+        @if (form.controls.senha.touched && form.controls.senha.invalid) {
+          <span class="dica-erro">Informe a senha.</span>
+        }
+      </div>
+
+      <button type="submit" class="botao primario entrar" [disabled]="carregando()">
+        {{ carregando() ? 'Entrando...' : 'Entrar' }}
+      </button>
+    </form>
+  </section>
+</main>

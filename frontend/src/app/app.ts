@@ -1,12 +1,15 @@
-import { Component, signal } from '@angular/core';
+/*
+ * O COMPONENTE RAIZ: a primeira coisa que o Angular desenha (a tag <app-root> do index.html).
+ *
+ * Ele não tem conteúdo próprio: só o <router-outlet />, que é o "espaço" onde
+ * o Angular coloca a tela da rota atual (login, início...).
+ */
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
-  imports: [RouterOutlet],
   selector: 'app-root',
-  styleUrl: './app.scss',
-  templateUrl: './app.html',
+  imports: [RouterOutlet],
+  template: `<router-outlet />`,
 })
-export class App {
-  protected readonly title = signal('Alison');
-}
+export class App {}
