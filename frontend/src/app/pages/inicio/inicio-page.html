@@ -1,0 +1,26 @@
+<h1>Olá, {{ auth.nome() }}! 👋</h1>
+<p class="suave">Este é o começo do App Gastos. As telas chegam nas próximas etapas.</p>
+
+<section class="cartao teste-api">
+  <h2>Conexão com a API</h2>
+
+  @if (eu(); as usuario) {
+    <!-- "as usuario" dá um nome curto para o valor dentro do bloco -->
+    <p class="ok">✅ Login funcionando: a API reconheceu o seu token.</p>
+    <dl>
+      <dt>E-mail</dt>
+      <dd>{{ usuario.email }}</dd>
+      <dt>Perfil</dt>
+      <dd>{{ usuario.perfil }}</dd>
+      <dt>Pessoa</dt>
+      <dd>{{ usuario.pessoa ?? '—' }}</dd>
+      <dt>Último acesso</dt>
+      <!-- o pipe "date" formata a data no padrão brasileiro -->
+      <dd>{{ usuario.ultimoAcesso | date: 'dd/MM/yyyy HH:mm' }}</dd>
+    </dl>
+  } @else if (erro()) {
+    <p class="aviso-erro">{{ erro() }}</p>
+  } @else {
+    <p class="suave">Consultando a API...</p>
+  }
+</section>

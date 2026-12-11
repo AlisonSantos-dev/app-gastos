@@ -5,6 +5,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -36,6 +37,10 @@ import java.nio.charset.StandardCharsets;
  *   /api/eu/**              qualquer usuário logado: a área do membro, só com o que é dele
  *   /api/**                 só ADMIN
  *   o resto                 ninguém
+ *
+ * CORS: o navegador só deixa o frontend (http://localhost:4200) chamar a
+ * API (http://localhost:8080) se a API disser que aceita aquela origem.
+ * As origens aceitas ficam no CorsConfig.
  */
 @Configuration
 @EnableConfigurationProperties(SegurancaProperties.class)
@@ -49,6 +54,9 @@ public class SegurancaConfig {
         http
                 // CSRF protege sessões com cookie. Com token no cabeçalho, ele não se aplica.
                 .csrf(csrf -> csrf.disable())
+                // Usa as origens do CorsConfig. Precisa vir antes da autorização:
+                // a "pergunta" do navegador (OPTIONS) não leva token.
+                .cors(Customizer.withDefaults())
                 .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(regras -> regras
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
