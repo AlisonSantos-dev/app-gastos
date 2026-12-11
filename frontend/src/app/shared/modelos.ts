@@ -219,3 +219,76 @@ export interface Regra {
   pessoa: string | null;
   usos: number;   // em quantas compras a regra já foi aplicada
 }
+
+// ---------------------------------------------------------------- fechamento e recebimentos (Etapa 25)
+
+/** ItemFechamentoResponse: uma linha da conta de uma pessoa no mês */
+export interface ItemFechamento {
+  origem: 'CARTAO' | 'CONTA_CORRENTE' | 'CONTA_FIXA';
+  data: string | null;
+  descricao: string;
+  detalhe: string | null;     // ex.: "cartão 4948 · 3/12"
+  valor: number;              // a parte desta pessoa
+  valorTotal: number | null;  // o valor inteiro da compra (quando dividida)
+  dividida: boolean;
+  transacaoId: number | null;
+  contaFixaMesId: number | null;
+}
+
+/** RecebimentoResponse: um pagamento que alguém te fez */
+export interface Recebimento {
+  id: number;
+  pessoaId: number;
+  pessoa: string;
+  competencia: string;
+  valor: number;
+  data: string | null;
+  transacaoId: number | null;
+  observacao: string | null;
+}
+
+export type SituacaoRecebimento = 'MES_NAO_PUBLICADO' | 'SEM_DEBITO' | 'PENDENTE' | 'PARCIAL' | 'QUITADO';
+
+/** SaldoPessoaResponse: quanto a pessoa deve e quanto já pagou */
+export interface SaldoPessoa {
+  pessoaId: number;
+  pessoa: string;
+  cor: string | null;
+  devido: number | null;      // null = mês ainda não publicado
+  recebido: number;
+  saldo: number | null;       // devido - recebido
+  situacao: SituacaoRecebimento;
+  recebimentos: Recebimento[];
+}
+
+/** PainelRecebimentosResponse */
+export interface PainelRecebimentos {
+  competencia: string;
+  publicado: boolean;
+  totalDevido: number | null;
+  totalRecebido: number;
+  aReceber: number | null;
+  pessoas: SaldoPessoa[];
+}
+
+/** SugestaoRecebimentoResponse: um Pix que parece pagamento de alguém */
+export interface SugestaoRecebimento {
+  transacaoId: number;
+  data: string;
+  valor: number;
+  nomeNoExtrato: string;
+  conta: string;
+  pessoaId: number;
+  pessoa: string;
+  competenciaSugerida: string;
+}
+
+/** RecebimentoRequest */
+export interface PedidoRecebimento {
+  pessoaId: number;
+  competencia: string;        // "2026-12"
+  valor?: number;
+  data?: string;              // "2026-12-10"
+  transacaoId?: number;
+  observacao?: string;
+}

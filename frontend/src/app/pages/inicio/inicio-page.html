@@ -6,14 +6,9 @@
 } @else {
   <!-- ===================== ADMIN ===================== -->
 
-  <!-- Escolha do mês -->
+  <!-- Escolha do mês (componente reutilizável, ligado nos dois sentidos) -->
   <div class="seletor-mes">
-    <button type="button" class="botao discreto" (click)="mudarMes(-1)" aria-label="Mês anterior">‹</button>
-    <div class="mes">
-      <strong>{{ titulo() }}</strong>
-      <small class="suave">faturas que vencem neste mês</small>
-    </div>
-    <button type="button" class="botao discreto" (click)="mudarMes(1)" aria-label="Próximo mês">›</button>
+    <app-seletor-mes [(competencia)]="competencia" />
 
     @if (fechamento(); as f) {
       <span class="selo" [class.publicado]="f.status === 'PUBLICADO'">

@@ -9,7 +9,7 @@
  *
  * Para o MEMBRO, por enquanto, só a saudação (a área dele chega na Etapa 27).
  */
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
@@ -17,12 +17,13 @@ import { AuthService } from '../../core/auth/auth.service';
 import { CaixaService } from '../../servicos/caixa.service';
 import { FechamentoService } from '../../servicos/fechamento.service';
 import { CartaoResumo } from '../../shared/componentes/cartao-resumo/cartao-resumo';
-import { competenciaAtual, deslocar, rotulo } from '../../shared/competencia';
+import { SeletorMes } from '../../shared/componentes/seletor-mes/seletor-mes';
+import { competenciaAtual } from '../../shared/competencia';
 import { Fechamento, ResumoCaixa, TotalPessoa } from '../../shared/modelos';
 
 @Component({
   selector: 'app-inicio-page',
-  imports: [CartaoResumo, CurrencyPipe, DatePipe, RouterLink],
+  imports: [CartaoResumo, CurrencyPipe, DatePipe, RouterLink, SeletorMes],
   templateUrl: './inicio-page.html',
   styleUrl: './inicio-page.scss',
 })
@@ -39,9 +40,6 @@ export class InicioPage {
   readonly erro = signal<string | null>(null);
 
   // ---------- valores calculados ----------
-  /** "Dezembro de 2026" */
-  readonly titulo = computed(() => rotulo(this.competencia()));
-
   /** As pessoas com valor no mês, da maior para a menor */
   readonly pessoas = computed<TotalPessoa[]>(() =>
     [...(this.fechamento()?.pessoas ?? [])]
@@ -56,16 +54,14 @@ export class InicioPage {
   });
 
   constructor() {
-    // O painel só existe para o ADMIN: membro não chama essas APIs (daria 403)
-    if (this.auth.ehAdmin()) {
-      this.carregar();
-    }
-  }
-
-  /** Vai para o mês anterior (-1) ou o próximo (+1) */
-  mudarMes(passo: number): void {
-    this.competencia.update((atual) => deslocar(atual, passo));
-    this.carregar();
+    // O painel só existe para o ADMIN: membro não chama essas APIs (daria 403).
+    // Quando o mês muda no seletor, o effect carrega de novo.
+    effect(() => {
+      this.competencia();
+      if (this.auth.ehAdmin()) {
+        untracked(() => this.carregar());
+      }
+    });
   }
 
   /** Busca o resumo do mês e o resumo da caixa */

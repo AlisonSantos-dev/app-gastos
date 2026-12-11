@@ -1,0 +1,136 @@
+<h1>Fechamento</h1>
+
+<div class="topo">
+  <!-- [(competencia)] = ligação nos dois sentidos com o model() do seletor -->
+  <app-seletor-mes [(competencia)]="competencia" />
+
+  @if (fechamento(); as f) {
+    <span class="selo" [class.publicado]="publicado()">
+      {{ publicado() ? 'Publicado' : 'Prévia' }}
+    </span>
+    @if (publicado() && f.publicadoEm) {
+      <small class="suave">em {{ f.publicadoEm | date: 'dd/MM/yyyy HH:mm' }}</small>
+    }
+
+    <div class="acoes">
+      @if (publicado()) {
+        <button type="button" class="botao discreto" (click)="reabrir()" [disabled]="processando()">Reabrir</button>
+      } @else {
+        <button type="button" class="botao primario" (click)="publicar()" [disabled]="processando()">
+          Publicar mês
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (mensagem()) {
+  <p class="mensagem" role="status">{{ mensagem() }}</p>
+}
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+@if (pendencias()) {
+  <div class="pendencias">
+    <p>⚠️ {{ pendencias() }}</p>
+    <button type="button" class="botao discreto" (click)="publicar(true)" [disabled]="processando()">
+      Publicar mesmo assim
+    </button>
+  </div>
+}
+
+@if (carregando() && !fechamento()) {
+  <p class="suave">Carregando...</p>
+}
+
+@if (fechamento(); as f) {
+  <p class="total">
+    Total do mês: <strong>{{ f.totalGeral | currency: 'BRL' }}</strong>
+  </p>
+
+  <ul class="pessoas">
+    @for (p of pessoas(); track p.pessoaId) {
+      <li class="pessoa" [style.border-left-color]="p.cor || 'var(--borda)'">
+        <!-- a linha de resumo: clicar abre/fecha as linhas da pessoa -->
+        <button type="button" class="resumo" (click)="alternar(p.pessoaId!)" [attr.aria-expanded]="aberta() === p.pessoaId">
+          <span class="seta" [class.virada]="aberta() === p.pessoaId">›</span>
+          <strong class="nome">{{ p.pessoa }}</strong>
+          <span class="partes suave">
+            @if (p.cartoes) { cartões {{ p.cartoes | currency: 'BRL' }} }
+            @if (p.contaCorrente) { · conta {{ p.contaCorrente | currency: 'BRL' }} }
+            @if (p.contasFixas) { · fixas {{ p.contasFixas | currency: 'BRL' }} }
+          </span>
+          <strong class="valor">{{ p.total | currency: 'BRL' }}</strong>
+        </button>
+
+        @if (aberta() === p.pessoaId) {
+          <div class="detalhe">
+            <div class="barra-detalhe">
+              <span class="suave">{{ p.itens }} {{ p.itens === 1 ? 'item' : 'itens' }}</span>
+              <button type="button" class="botao discreto copiar" (click)="copiar(p)">📋 Copiar para WhatsApp</button>
+            </div>
+            @if (itens().get(p.pessoaId!); as lista) {
+              <table>
+                <tbody>
+                  @for (i of lista; track $index) {
+                    <tr>
+                      <td class="data">{{ i.data ? (i.data | date: 'dd/MM') : '' }}</td>
+                      <td>
+                        {{ i.descricao }}
+                        @if (i.dividida) {
+                          <span class="etiqueta" [title]="'Valor total: ' + (i.valorTotal | currency: 'BRL')">dividida</span>
+                        }
+                        <small class="suave">{{ subtitulo(i) }}</small>
+                      </td>
+                      <td class="num">{{ i.valor | currency: 'BRL' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p class="suave">Carregando as linhas...</p>
+            }
+          </div>
+        }
+      </li>
+    }
+
+    <!-- Sem dono (se houver) -->
+    @if (f.semDono && f.semDono.total !== 0) {
+      <li class="pessoa sem-dono">
+        <button type="button" class="resumo" (click)="alternar('sem-dono')">
+          <span class="seta" [class.virada]="aberta() === 'sem-dono'">›</span>
+          <strong class="nome">Sem dono</strong>
+          <span class="partes suave">defina o dono na Caixa antes de publicar</span>
+          <strong class="valor">{{ f.semDono.total | currency: 'BRL' }}</strong>
+        </button>
+        @if (aberta() === 'sem-dono') {
+          <div class="detalhe">
+            @if (itens().get('sem-dono'); as lista) {
+              <table>
+                <tbody>
+                  @for (i of lista; track $index) {
+                    <tr>
+                      <td class="data">{{ i.data ? (i.data | date: 'dd/MM') : '' }}</td>
+                      <td>{{ i.descricao }} <small class="suave">{{ i.detalhe }}</small></td>
+                      <td class="num">{{ i.valor | currency: 'BRL' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+
+  @if (f.alertas.length > 0) {
+    <h2>Alertas</h2>
+    <ul class="alertas">
+      @for (a of f.alertas; track $index) {
+        <li [class.bloqueante]="a.bloqueante">{{ a.bloqueante ? '⛔' : '⚠️' }} {{ a.mensagem }}</li>
+      }
+    </ul>
+  }
+}

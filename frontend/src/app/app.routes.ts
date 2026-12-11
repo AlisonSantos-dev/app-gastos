@@ -6,6 +6,8 @@
  *   /inicio        -> tela inicial (só logado)
  *   /caixa         -> caixa de entrada (só ADMIN)
  *   /transacoes    -> lista e edição das transações (só ADMIN)
+ *   /fechamento    -> a conta de cada pessoa no mês (só ADMIN)
+ *   /recebimentos  -> quem pagou e quem deve (só ADMIN)
  *   /              -> manda para /inicio
  *   qualquer outra -> manda para /inicio
  *
@@ -22,6 +24,8 @@ import { LoginPage } from './pages/login/login-page';
 import { InicioPage } from './pages/inicio/inicio-page';
 import { CaixaPage } from './pages/caixa/caixa-page';
 import { TransacoesPage } from './pages/transacoes/transacoes-page';
+import { FechamentoPage } from './pages/fechamento/fechamento-page';
+import { RecebimentosPage } from './pages/recebimentos/recebimentos-page';
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage, title: 'Entrar · App Gastos' },
@@ -39,7 +43,19 @@ export const routes: Routes = [
         canActivate: [adminGuard],
         title: 'Transações · App Gastos',
       },
-      // As próximas etapas entram aqui: fechamento, recebimentos, cadastros...
+      {
+        path: 'fechamento',
+        component: FechamentoPage,
+        canActivate: [adminGuard],
+        title: 'Fechamento · App Gastos',
+      },
+      {
+        path: 'recebimentos',
+        component: RecebimentosPage,
+        canActivate: [adminGuard],
+        title: 'Recebimentos · App Gastos',
+      },
+      // A próxima etapa entra aqui: cadastros...
     ],
   },
   { path: '**', redirectTo: '' },
