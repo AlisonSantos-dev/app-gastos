@@ -8,6 +8,7 @@
  *   /transacoes    -> lista e edição das transações (só ADMIN)
  *   /fechamento    -> a conta de cada pessoa no mês (só ADMIN)
  *   /recebimentos  -> quem pagou e quem deve (só ADMIN)
+ *   /cadastros/... -> pessoas, cartões e regras (só ADMIN), com rotas filhas
  *   /              -> manda para /inicio
  *   qualquer outra -> manda para /inicio
  *
@@ -26,6 +27,10 @@ import { CaixaPage } from './pages/caixa/caixa-page';
 import { TransacoesPage } from './pages/transacoes/transacoes-page';
 import { FechamentoPage } from './pages/fechamento/fechamento-page';
 import { RecebimentosPage } from './pages/recebimentos/recebimentos-page';
+import { CadastrosPage } from './pages/cadastros/cadastros-page';
+import { PessoasCadastro } from './pages/cadastros/pessoas/pessoas-cadastro';
+import { CartoesCadastro } from './pages/cadastros/cartoes/cartoes-cadastro';
+import { RegrasCadastro } from './pages/cadastros/regras/regras-cadastro';
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage, title: 'Entrar · App Gastos' },
@@ -55,7 +60,18 @@ export const routes: Routes = [
         canActivate: [adminGuard],
         title: 'Recebimentos · App Gastos',
       },
-      // A próxima etapa entra aqui: cadastros...
+      {
+        path: 'cadastros',
+        component: CadastrosPage,
+        canActivate: [adminGuard],
+        // ROTAS FILHAS: aparecem no <router-outlet /> da CadastrosPage
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'pessoas' },
+          { path: 'pessoas', component: PessoasCadastro, title: 'Pessoas · App Gastos' },
+          { path: 'cartoes', component: CartoesCadastro, title: 'Cartões · App Gastos' },
+          { path: 'regras', component: RegrasCadastro, title: 'Regras · App Gastos' },
+        ],
+      },
     ],
   },
   { path: '**', redirectTo: '' },

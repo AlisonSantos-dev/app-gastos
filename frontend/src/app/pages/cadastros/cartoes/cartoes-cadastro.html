@@ -1,0 +1,188 @@
+@if (mensagem()) {
+  <p class="mensagem-ok">{{ mensagem() }}</p>
+}
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+<p class="suave-texto">
+  Contas e cartões chegam pela sincronização com o Open Finance. Aqui você só ajusta como o app trata cada um.
+</p>
+
+<!-- ===================== formulário de CONTA ===================== -->
+@if (contaEditando(); as c) {
+  <form class="formulario-cadastro" (ngSubmit)="salvarConta()">
+    <h2>Conta {{ c.nome }}</h2>
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="banco">Banco</label>
+        <input id="banco" name="banco" [(ngModel)]="formConta.banco" maxlength="60" />
+      </div>
+      <div class="campo">
+        <label for="nome-conta">Nome</label>
+        <input id="nome-conta" name="nome" [(ngModel)]="formConta.nome" maxlength="100" />
+      </div>
+      <div class="campo">
+        <label for="dono-conta">Dono padrão (conta corrente)</label>
+        <select id="dono-conta" name="dono" [(ngModel)]="formConta.donoPadraoId">
+          <option [ngValue]="null">— nenhum —</option>
+          @for (p of pessoas(); track p.id) {
+            <option [ngValue]="p.id">{{ p.nome }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <label class="caixinha">
+      <input type="checkbox" name="ativa" [(ngModel)]="formConta.ativa" />
+      Ativa (desmarque para contas que você não usa mais, como o Digio)
+    </label>
+    <div class="botoes">
+      <button type="submit" class="botao primario" [disabled]="salvando()">Salvar</button>
+      <button type="button" class="botao discreto" (click)="cancelar()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<!-- ===================== formulário de CARTÃO ===================== -->
+@if (cartaoEditando(); as c) {
+  <form class="formulario-cadastro" (ngSubmit)="salvarCartao()">
+    <h2>Cartão final {{ c.ultimosDigitos }} <small class="suave-texto">· {{ c.conta }}</small></h2>
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="apelido">Apelido</label>
+        <input id="apelido" name="apelido" [(ngModel)]="formCartao.apelido" maxlength="60" placeholder="ex.: Físico Marlene" />
+      </div>
+      <div class="campo">
+        <label for="tipo-cartao">Tipo</label>
+        <select id="tipo-cartao" name="tipo" [(ngModel)]="formCartao.tipo">
+          <option [ngValue]="null">—</option>
+          <option value="FISICO">Físico</option>
+          <option value="VIRTUAL">Virtual</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="cor-cartao">Cor</label>
+        <input id="cor-cartao" name="cor" type="color" [(ngModel)]="formCartao.cor" />
+      </div>
+    </div>
+
+    <div class="campo">
+      <label>De quem são as compras?</label>
+      <label class="caixinha">
+        <input type="radio" name="modo" value="FIXO" [(ngModel)]="formCartao.modoDono" />
+        Sempre da mesma pessoa (FIXO)
+      </label>
+      <label class="caixinha">
+        <input type="radio" name="modo" value="PERGUNTAR" [(ngModel)]="formCartao.modoDono" />
+        Compartilhado: perguntar na Caixa (PERGUNTAR)
+      </label>
+    </div>
+
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="dono-cartao">{{ formCartao.modoDono === 'FIXO' ? 'Dono' : 'Dono sugerido (destacado na Caixa)' }}</label>
+        <select id="dono-cartao" name="donoCartao" [(ngModel)]="formCartao.donoPadraoId">
+          <option [ngValue]="null">— nenhum —</option>
+          @for (p of pessoas(); track p.id) {
+            <option [ngValue]="p.id">{{ p.nome }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (formCartao.modoDono === 'PERGUNTAR') {
+      <div class="campo">
+        <label>Quem costuma usar este cartão (atalhos na Caixa)</label>
+        <div class="candidatos">
+          @for (p of pessoas(); track p.id) {
+            <label class="caixinha">
+              <input
+                type="checkbox"
+                [checked]="formCartao.candidatosIds.includes(p.id)"
+                (change)="alternarCandidato(p.id)"
+              />
+              {{ p.nome }}
+            </label>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="botoes">
+      <button type="submit" class="botao primario" [disabled]="salvando()">Salvar</button>
+      <button type="button" class="botao discreto" (click)="cancelar()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<!-- ===================== lista de CONTAS ===================== -->
+<h2 class="titulo-secao">Contas</h2>
+<div class="tabela-cartao">
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th>Conta</th>
+        <th>Tipo</th>
+        <th>Dono padrão</th>
+        <th>Cartões</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (c of contas(); track c.id) {
+        <tr [class.inativa]="!c.ativa">
+          <td>
+            <strong>{{ c.nome }}</strong> <span class="suave-texto">{{ c.banco }}</span>
+            @if (!c.ativa) { <span class="etiqueta">inativa</span> }
+          </td>
+          <td>{{ c.tipo }}</td>
+          <td>{{ c.donoPadrao ?? '—' }}</td>
+          <td>{{ c.cartoes.length }}</td>
+          <td class="acoes">
+            <button type="button" class="botao discreto pequeno" (click)="editarConta(c)">Editar</button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<!-- ===================== lista de CARTÕES ===================== -->
+<h2 class="titulo-secao">Cartões</h2>
+<div class="tabela-cartao">
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th>Final</th>
+        <th>Apelido</th>
+        <th>Conta</th>
+        <th>Modo</th>
+        <th>Dono</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (c of cartoes(); track c.id) {
+        <tr>
+          <td>
+            <span class="bolinha-cor" [style.background]="c.cor || 'transparent'"></span>
+            <strong>{{ c.ultimosDigitos }}</strong>
+          </td>
+          <td>{{ c.apelido ?? '—' }}</td>
+          <td>{{ c.conta }}</td>
+          <td>
+            <span class="etiqueta">{{ c.modoDono === 'FIXO' ? 'fixo' : 'compartilhado' }}</span>
+          </td>
+          <td>
+            {{ c.donoPadrao?.nome ?? '—' }}
+            @if (c.modoDono === 'PERGUNTAR' && c.candidatos.length) {
+              <small class="suave-texto">(usam: {{ nomesCandidatos(c) }})</small>
+            }
+          </td>
+          <td class="acoes">
+            <button type="button" class="botao discreto pequeno" (click)="editarCartao(c)">Editar</button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

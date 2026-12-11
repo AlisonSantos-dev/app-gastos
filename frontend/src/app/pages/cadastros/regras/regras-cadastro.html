@@ -1,0 +1,142 @@
+<div class="barra-cadastro">
+  <button type="button" class="botao primario" (click)="nova()">+ Nova regra</button>
+  <!--
+    [value] + (input): outra forma de ligar um campo a um signal.
+    $any($event.target).value pega o texto digitado.
+  -->
+  <input
+    class="busca"
+    type="search"
+    placeholder="Filtrar regras..."
+    [value]="busca()"
+    (input)="busca.set($any($event.target).value)"
+  />
+  <label class="caixinha direita">
+    <input type="checkbox" [checked]="mostrarInativas()" (change)="alternarInativas()" />
+    Mostrar desativadas
+  </label>
+</div>
+
+@if (mensagem()) {
+  <p class="mensagem-ok">{{ mensagem() }}</p>
+}
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+
+@if (editandoId() !== null) {
+  <form class="formulario-cadastro" (ngSubmit)="salvar()">
+    <h2>{{ editandoId() ? 'Editar regra' : 'Nova regra' }}</h2>
+
+    <h3 class="subtitulo">Quando…</h3>
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="tipo">Tipo de chave</label>
+        <select id="tipo" name="tipo" [(ngModel)]="form.tipoChave">
+          @for (t of tipos; track t.valor) {
+            <option [value]="t.valor">{{ t.texto }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="chave">Valor</label>
+        <input id="chave" name="chave" [(ngModel)]="form.valorChave" maxlength="255" placeholder="ex.: GCADISTRIBUIDORA" />
+      </div>
+      <div class="campo">
+        <label for="cartao">Só no cartão (final)</label>
+        <input id="cartao" name="cartao" [(ngModel)]="form.cartaoFinal" maxlength="4" placeholder="todos" />
+      </div>
+    </div>
+
+    <h3 class="subtitulo">…então</h3>
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="descricao">Chamar de</label>
+        <input id="descricao" name="descricao" [(ngModel)]="form.descricao" maxlength="255" />
+      </div>
+      <div class="campo">
+        <label for="categoria">Categoria</label>
+        <input id="categoria" name="categoria" [(ngModel)]="form.categoria" maxlength="60" />
+      </div>
+      <div class="campo">
+        <label for="pessoa">Dono</label>
+        <select id="pessoa" name="pessoa" [(ngModel)]="form.pessoaId">
+          <option [ngValue]="null">— não mudar —</option>
+          @for (p of pessoas(); track p.id) {
+            <option [ngValue]="p.id">{{ p.nome }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="divisao">Ou dividir com</label>
+        <select id="divisao" name="divisao" [(ngModel)]="form.divisaoSalvaId">
+          <option [ngValue]="null">— não dividir —</option>
+          @for (d of divisoes(); track d.id) {
+            <option [ngValue]="d.id">{{ d.nome }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <h3 class="subtitulo">Opções</h3>
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="inicio">Vale a partir de</label>
+        <input id="inicio" name="inicio" type="date" [(ngModel)]="form.vigenciaInicio" />
+      </div>
+      <div class="campo">
+        <label for="fim">Vale até</label>
+        <input id="fim" name="fim" type="date" [(ngModel)]="form.vigenciaFim" />
+      </div>
+      <div class="campo">
+        <label for="prioridade">Prioridade (maior ganha no empate)</label>
+        <input id="prioridade" name="prioridade" type="number" [(ngModel)]="form.prioridade" />
+      </div>
+    </div>
+
+    <div class="botoes">
+      <button type="submit" class="botao primario" [disabled]="salvando()">Salvar e reaplicar</button>
+      <button type="button" class="botao discreto" (click)="cancelar()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<p class="suave-texto">{{ filtradas().length }} {{ filtradas().length === 1 ? 'regra' : 'regras' }}</p>
+<div class="tabela-cartao">
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th>Quando</th>
+        <th>Chamar de</th>
+        <th>Dono / divisão</th>
+        <th class="num">Usos</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of filtradas(); track r.id) {
+        <tr [class.inativa]="!r.ativa">
+          <td>
+            <span class="etiqueta">{{ textoTipo(r.tipoChave) }}</span>
+            <strong class="chave">{{ r.valorChave }}</strong>
+            @if (r.cartaoFinal) { <small class="suave-texto">· cartão {{ r.cartaoFinal }}</small> }
+            @if (r.vigenciaInicio || r.vigenciaFim) {
+              <small class="suave-texto">· {{ r.vigenciaInicio ?? '…' }} a {{ r.vigenciaFim ?? '…' }}</small>
+            }
+          </td>
+          <td>{{ r.descricao ?? '—' }}</td>
+          <td>{{ r.divisaoSalva ?? r.pessoa ?? '—' }}</td>
+          <td class="num">{{ r.usos }}</td>
+          <td class="acoes">
+            @if (r.ativa) {
+              <button type="button" class="botao discreto pequeno" (click)="editar(r)">Editar</button>
+              <button type="button" class="botao discreto pequeno" (click)="desativar(r)">Desativar</button>
+            } @else {
+              <span class="etiqueta">desativada</span>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

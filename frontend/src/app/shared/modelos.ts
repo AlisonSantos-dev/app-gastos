@@ -201,14 +201,21 @@ export interface DivisaoSalva {
   partes: { pessoaId: number; pessoa: string; percentual: number }[];
 }
 
-/** RegraRequest (só os campos que usamos aqui) */
+/** Os tipos de chave de uma regra (TipoChave no backend), do mais forte para o mais fraco */
+export type TipoChave = 'CNPJ' | 'MERCHANT' | 'DESCRICAO_IGUAL' | 'DESCRICAO_CONTEM' | 'MCC';
+
+/** RegraRequest */
 export interface PedidoRegra {
-  tipoChave: 'DESCRICAO_CONTEM' | 'DESCRICAO_IGUAL';
+  tipoChave: TipoChave;
   valorChave: string;
   cartaoFinal?: string;
   descricao?: string;
   categoria?: string;
   pessoaId?: number;
+  divisaoSalvaId?: number;
+  prioridade?: number;
+  vigenciaInicio?: string;
+  vigenciaFim?: string;
 }
 
 /** RegraResponse (só os campos que usamos aqui) */
@@ -291,4 +298,79 @@ export interface PedidoRecebimento {
   data?: string;              // "2026-12-10"
   transacaoId?: number;
   observacao?: string;
+}
+
+// ---------------------------------------------------------------- cadastros (Etapa 26)
+
+/** PessoaRequest */
+export interface PedidoPessoa {
+  nome: string;
+  tipo: 'PESSOA' | 'GRUPO';
+  cor: string | null;
+  nomeNoExtrato: string | null;
+  ativo: boolean;
+  titular: boolean;
+}
+
+/** CartaoResponse */
+export interface Cartao {
+  id: number;
+  contaId: number;
+  conta: string;
+  ultimosDigitos: string;
+  apelido: string | null;
+  tipo: 'FISICO' | 'VIRTUAL' | null;
+  cor: string | null;
+  modoDono: 'FIXO' | 'PERGUNTAR';
+  status: string;
+  donoPadrao: PessoaResumo | null;
+  candidatos: PessoaResumo[];
+}
+
+/** CartaoRequest */
+export interface PedidoCartao {
+  apelido: string | null;
+  tipo: 'FISICO' | 'VIRTUAL' | null;
+  cor: string | null;
+  modoDono: 'FIXO' | 'PERGUNTAR';
+  donoPadraoId: number | null;
+  candidatosIds: number[];
+}
+
+/** ContaResponse */
+export interface Conta {
+  id: number;
+  banco: string;
+  nome: string;
+  tipo: string;
+  ativa: boolean;
+  donoPadrao: string | null;  // o nome
+  cartoes: { id: number; ultimosDigitos: string; apelido: string | null; modoDono: string; dono: string | null }[];
+}
+
+/** ContaRequest */
+export interface PedidoConta {
+  banco: string;
+  nome: string;
+  donoPadraoId: number | null;
+  ativa: boolean;
+}
+
+/** RegraResponse completo (para a tela de cadastro de regras) */
+export interface RegraDetalhe {
+  id: number;
+  tipoChave: TipoChave;
+  valorChave: string;
+  cartaoFinal: string | null;
+  descricao: string | null;
+  categoria: string | null;
+  pessoaId: number | null;
+  pessoa: string | null;
+  divisaoSalvaId: number | null;
+  divisaoSalva: string | null;
+  prioridade: number;
+  vigenciaInicio: string | null;
+  vigenciaFim: string | null;
+  ativa: boolean;
+  usos: number;
 }

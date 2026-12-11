@@ -1,0 +1,94 @@
+<!--
+  Repare: esta tela NÃO tem .scss próprio. Ela usa as peças globais
+  do styles.scss (.tabela, .formulario-cadastro, .barra-cadastro...),
+  que são as mesmas das outras abas de cadastro.
+-->
+<div class="barra-cadastro">
+  <button type="button" class="botao primario" (click)="nova()">+ Nova pessoa</button>
+  <label class="caixinha direita">
+    <input type="checkbox" [checked]="mostrarInativas()" (change)="alternarInativas()" />
+    Mostrar desativadas
+  </label>
+</div>
+
+@if (mensagem()) {
+  <p class="mensagem-ok">{{ mensagem() }}</p>
+}
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+
+@if (editandoId() !== null) {
+  <form class="formulario-cadastro" (ngSubmit)="salvar()">
+    <h2>{{ editandoId() ? 'Editar pessoa' : 'Nova pessoa' }}</h2>
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="nome">Nome</label>
+        <input id="nome" name="nome" [(ngModel)]="form.nome" maxlength="100" />
+      </div>
+      <div class="campo">
+        <label for="tipo">Tipo</label>
+        <select id="tipo" name="tipo" [(ngModel)]="form.tipo">
+          <option value="PESSOA">Pessoa</option>
+          <option value="GRUPO">Grupo (ex.: Spotify Família)</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="cor">Cor</label>
+        <!-- type="color" abre o seletor de cores do navegador -->
+        <input id="cor" name="cor" type="color" [(ngModel)]="form.cor" />
+      </div>
+      <div class="campo">
+        <label for="extrato">Nome no extrato (Pix)</label>
+        <input id="extrato" name="extrato" [(ngModel)]="form.nomeNoExtrato" maxlength="150" placeholder="ex.: MARLENE DE SOUZA" />
+      </div>
+    </div>
+    <label class="caixinha">
+      <input type="checkbox" name="titular" [(ngModel)]="form.titular" />
+      Titular dos cartões (você)
+    </label>
+    @if (editandoId()) {
+      <label class="caixinha">
+        <input type="checkbox" name="ativo" [(ngModel)]="form.ativo" />
+        Ativa
+      </label>
+    }
+    <div class="botoes">
+      <button type="submit" class="botao primario" [disabled]="salvando()">Salvar</button>
+      <button type="button" class="botao discreto" (click)="cancelar()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<div class="tabela-cartao">
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th>Nome</th>
+        <th>Tipo</th>
+        <th>Nome no extrato</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of pessoas(); track p.id) {
+        <tr [class.inativa]="!p.ativo">
+          <td>
+            <span class="bolinha-cor" [style.background]="p.cor || 'transparent'"></span>
+            <strong>{{ p.nome }}</strong>
+            @if (p.titular) { <span class="etiqueta">titular</span> }
+            @if (!p.ativo) { <span class="etiqueta">desativada</span> }
+          </td>
+          <td>{{ p.tipo === 'GRUPO' ? 'Grupo' : 'Pessoa' }}</td>
+          <td>{{ p.nomeNoExtrato ?? '—' }}</td>
+          <td class="acoes">
+            <button type="button" class="botao discreto pequeno" (click)="editar(p)">Editar</button>
+            @if (p.ativo && !p.titular) {
+              <button type="button" class="botao discreto pequeno" (click)="desativar(p)">Desativar</button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
