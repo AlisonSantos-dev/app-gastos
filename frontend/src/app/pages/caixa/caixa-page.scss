@@ -224,9 +224,17 @@
   }
 }
 
-.confirmar {
+.acoes-item {
+  display: flex;
+  gap: 6px;
+}
+
+.confirmar,
+.editar {
   padding: 6px 12px;
   font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 /* ---------- celular: cada compra vira um bloco empilhado ---------- */
@@ -236,13 +244,13 @@
     grid-template-areas:
       'marcar oque valor'
       'dono dono dono'
-      'confirmar confirmar confirmar';
+      'acoes acoes acoes';
 
     .marcar { grid-area: marcar; }
     .o-que { grid-area: oque; }
     .valor { grid-area: valor; }
     .dono { grid-area: dono; }
-    .confirmar { grid-area: confirmar; justify-self: end; }
+    .acoes-item { grid-area: acoes; justify-self: end; }
   }
 
   .confirmar-ate {

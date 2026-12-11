@@ -1,0 +1,196 @@
+.suave {
+  color: var(--texto-suave);
+}
+
+.centro {
+  text-align: center;
+  margin: 16px 0;
+}
+
+/* ---------- filtros ---------- */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 16px;
+  margin: 16px 0;
+
+  .campo {
+    margin-bottom: 0;
+  }
+
+  .texto {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .cartao-final input {
+    width: 90px;
+  }
+}
+
+.somente-gastos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+}
+
+.botoes {
+  display: flex;
+  gap: 8px;
+}
+
+.mensagem {
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  border-radius: 8px;
+  color: var(--sucesso);
+  padding: 10px 12px;
+}
+
+/* ---------- lista + editor lado a lado ---------- */
+.area {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+
+  &.com-editor {
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 440px);
+  }
+}
+
+.editor-coluna {
+  position: sticky; /* o editor acompanha a rolagem da lista */
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.contagem {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.linha {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  color: var(--texto);
+  cursor: pointer;
+  font: inherit;
+  padding: 10px 12px;
+  text-align: left;
+
+  &:hover {
+    background: var(--superficie-2);
+  }
+
+  &.escolhida {
+    border-color: var(--primaria);
+  }
+
+  /* o que não conta nos gastos (pagamento de fatura...) fica apagado */
+  &.fora {
+    opacity: 0.55;
+  }
+}
+
+.data {
+  color: var(--texto-suave);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.o-que {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong,
+  small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.sem-nome {
+  color: var(--alerta);
+}
+
+.dono {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+
+.etiqueta {
+  border: 1px solid var(--primaria);
+  border-radius: 999px;
+  color: var(--primaria);
+  font-size: 11px;
+  padding: 0 8px;
+}
+
+.valor {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+  min-width: 100px;
+
+  &.credito {
+    color: var(--sucesso);
+  }
+}
+
+.vazio {
+  text-align: center;
+}
+
+/* ---------- telas menores ---------- */
+@media (max-width: 1100px) {
+  /* o editor cobre a tela inteira, por cima da lista */
+  .area.com-editor {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-coluna {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    max-height: none;
+    background: var(--fundo);
+    padding: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .linha {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .data,
+    .dono {
+      display: none;
+    }
+  }
+}

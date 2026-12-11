@@ -1,0 +1,104 @@
+<h1>Transações</h1>
+
+<!--
+  O formulário de filtros. (ngSubmit) busca quando você aperta Enter
+  em qualquer campo ou clica em Buscar.
+  O "name" em cada campo é obrigatório quando se usa ngModel dentro de um <form>.
+-->
+<form class="filtros cartao" (ngSubmit)="buscar()">
+  <div class="campo texto">
+    <label for="texto">Buscar</label>
+    <input id="texto" name="texto" [(ngModel)]="filtro.texto" placeholder="descrição do banco (ex.: UBER)" />
+  </div>
+  <div class="campo">
+    <label for="de">De</label>
+    <input id="de" name="de" type="date" [(ngModel)]="filtro.de" />
+  </div>
+  <div class="campo">
+    <label for="ate">Até</label>
+    <input id="ate" name="ate" type="date" [(ngModel)]="filtro.ate" />
+  </div>
+  <div class="campo cartao-final">
+    <label for="cartao">Cartão</label>
+    <input id="cartao" name="cartao" [(ngModel)]="filtro.cartao" maxlength="4" placeholder="final" />
+  </div>
+  <label class="somente-gastos">
+    <input type="checkbox" name="somenteGastos" [(ngModel)]="filtro.somenteGastos" />
+    Só gastos
+  </label>
+  <div class="botoes">
+    <button type="submit" class="botao primario">Buscar</button>
+    <button type="button" class="botao discreto" (click)="limparFiltros()">Limpar</button>
+  </div>
+</form>
+
+@if (mensagem()) {
+  <p class="mensagem" role="status">{{ mensagem() }}</p>
+}
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+
+<div class="area" [class.com-editor]="selecionada()">
+  <!-- Coluna 1: a lista -->
+  <div class="lista-coluna">
+    <p class="suave contagem">{{ totalElementos() }} {{ totalElementos() === 1 ? 'lançamento' : 'lançamentos' }}</p>
+
+    <ul class="lista">
+      @for (t of itens(); track t.id) {
+        <li>
+          <button
+            type="button"
+            class="linha"
+            [class.escolhida]="selecionada()?.id === t.id"
+            [class.fora]="!t.contaNosGastos"
+            (click)="abrir(t)"
+          >
+            <span class="data">{{ t.data | date: 'dd/MM/yy' }}</span>
+            <span class="o-que">
+              <strong>{{ t.descricao }}</strong>
+              <small class="suave">
+                {{ t.cartao ? 'cartão ' + t.cartao : t.conta }}
+                @if (t.parcela) { · {{ t.parcela }} }
+                @if (t.contaNosGastos && t.origemDescricao === 'BANCO') { · <span class="sem-nome">sem nome</span> }
+              </small>
+            </span>
+            <span class="dono">
+              @if (t.divisao.length > 0) {
+                <span class="etiqueta">dividida</span>
+              }
+              {{ dono(t) }}
+            </span>
+            <strong class="valor" [class.credito]="t.valor < 0">{{ t.valor | currency: 'BRL' }}</strong>
+          </button>
+        </li>
+      }
+    </ul>
+
+    @if (!carregando() && itens().length === 0 && !erro()) {
+      <p class="cartao suave vazio">Nenhum lançamento com esses filtros.</p>
+    }
+    @if (carregando()) {
+      <p class="suave centro">Carregando...</p>
+    }
+    @if (temMais() && !carregando()) {
+      <div class="centro">
+        <button type="button" class="botao discreto" (click)="carregarMais()">
+          Carregar mais ({{ itens().length }} de {{ totalElementos() }})
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Coluna 2: o editor (só aparece com uma compra escolhida) -->
+  @if (selecionada(); as t) {
+    <div class="editor-coluna">
+      <app-editor-transacao
+        [transacao]="t"
+        [pessoas]="pessoas()"
+        (alterou)="aoAlterar($event)"
+        (fechar)="fecharEditor()"
+      />
+    </div>
+  }
+</div>

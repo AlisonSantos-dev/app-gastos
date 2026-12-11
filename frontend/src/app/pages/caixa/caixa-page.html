@@ -132,16 +132,27 @@
         </select>
       </div>
 
-      <!-- coluna 5: confirmar -->
-      <button
-        type="button"
-        class="botao discreto confirmar"
-        [disabled]="!item.pessoa || ocupados().has(item.id)"
-        [title]="item.pessoa ? 'Está certo assim' : 'Escolha o dono primeiro'"
-        (click)="confirmar(item)"
-      >
-        ✓ Confirmar
-      </button>
+      <!-- coluna 5: editar e confirmar -->
+      <div class="acoes-item">
+        <!-- routerLink com queryParams: abre /transacoes?texto=... já filtrado -->
+        <a
+          class="botao discreto editar"
+          routerLink="/transacoes"
+          [queryParams]="{ texto: textoBusca(item) }"
+          title="Dar nome, dividir ou criar regra"
+        >
+          ✏️ Editar
+        </a>
+        <button
+          type="button"
+          class="botao discreto confirmar"
+          [disabled]="!item.pessoa || ocupados().has(item.id)"
+          [title]="item.pessoa ? 'Está certo assim' : 'Escolha o dono primeiro'"
+          (click)="confirmar(item)"
+        >
+          ✓ Confirmar
+        </button>
+      </div>
     </li>
   }
 </ul>
