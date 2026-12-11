@@ -1,38 +1,103 @@
 /*
- * A TELA INICIAL (provisória).
+ * TELA INICIAL: o painel do mês.
  *
- * Por enquanto, ela serve para PROVAR que o login funciona de ponta a ponta:
- * chama GET /api/auth/eu, uma rota que só responde com token válido.
- * Se os seus dados aparecerem, o interceptor colocou o token sozinho. ✅
+ * Para o ADMIN, mostra:
+ *   - quantas compras estão esperando na caixa (com atalho para lá),
+ *   - quanto cada pessoa deve no mês escolhido,
+ *   - se as faturas batem com o banco,
+ *   - os alertas do fechamento.
  *
- * Na Etapa 23, esta tela vira o painel com os resumos do mês.
+ * Para o MEMBRO, por enquanto, só a saudação (a área dele chega na Etapa 27).
  */
-import { Component, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
-import { API_URL } from '../../core/api';
 import { AuthService } from '../../core/auth/auth.service';
-import { Usuario } from '../../core/auth/auth.models';
+import { CaixaService } from '../../servicos/caixa.service';
+import { FechamentoService } from '../../servicos/fechamento.service';
+import { CartaoResumo } from '../../shared/componentes/cartao-resumo/cartao-resumo';
+import { competenciaAtual, deslocar, rotulo } from '../../shared/competencia';
+import { Fechamento, ResumoCaixa, TotalPessoa } from '../../shared/modelos';
 
 @Component({
   selector: 'app-inicio-page',
-  imports: [DatePipe], // o "| date" do HTML formata datas
+  imports: [CartaoResumo, CurrencyPipe, DatePipe, RouterLink],
   templateUrl: './inicio-page.html',
   styleUrl: './inicio-page.scss',
 })
 export class InicioPage {
   protected readonly auth = inject(AuthService);
-  private readonly http = inject(HttpClient);
+  private readonly fechamentoService = inject(FechamentoService);
+  private readonly caixaService = inject(CaixaService);
 
-  readonly eu = signal<Usuario | null>(null);
+  // ---------- estado da tela ----------
+  readonly competencia = signal(competenciaAtual());
+  readonly fechamento = signal<Fechamento | null>(null);
+  readonly caixa = signal<ResumoCaixa | null>(null);
+  readonly carregando = signal(false);
   readonly erro = signal<string | null>(null);
 
+  // ---------- valores calculados ----------
+  /** "Dezembro de 2026" */
+  readonly titulo = computed(() => rotulo(this.competencia()));
+
+  /** As pessoas com valor no mês, da maior para a menor */
+  readonly pessoas = computed<TotalPessoa[]>(() =>
+    [...(this.fechamento()?.pessoas ?? [])]
+      .filter((p) => p.total !== 0)
+      .sort((a, b) => b.total - a.total),
+  );
+
+  /** Quantas faturas batem / quantas existem */
+  readonly faturasOk = computed(() => {
+    const lista = this.fechamento()?.conferencia ?? [];
+    return { batem: lista.filter((f) => f.bate).length, total: lista.length };
+  });
+
   constructor() {
-    // Repare: NÃO colocamos o token aqui. Quem coloca é o interceptor.
-    this.http.get<Usuario>(`${API_URL}/auth/eu`).subscribe({
-      next: (usuario) => this.eu.set(usuario),
-      error: () => this.erro.set('Não consegui buscar seus dados na API.'),
+    // O painel só existe para o ADMIN: membro não chama essas APIs (daria 403)
+    if (this.auth.ehAdmin()) {
+      this.carregar();
+    }
+  }
+
+  /** Vai para o mês anterior (-1) ou o próximo (+1) */
+  mudarMes(passo: number): void {
+    this.competencia.update((atual) => deslocar(atual, passo));
+    this.carregar();
+  }
+
+  /** Busca o resumo do mês e o resumo da caixa */
+  carregar(): void {
+    this.carregando.set(true);
+    this.erro.set(null);
+
+    this.fechamentoService.consultar(this.competencia()).subscribe({
+      next: (resposta) => {
+        this.fechamento.set(resposta);
+        this.carregando.set(false);
+      },
+      error: () => {
+        this.fechamento.set(null);
+        this.carregando.set(false);
+        this.erro.set('Não consegui carregar o resumo deste mês.');
+      },
     });
+
+    this.caixaService.resumo().subscribe({
+      next: (resposta) => this.caixa.set(resposta),
+      error: () => this.caixa.set(null),
+    });
+  }
+
+  /** Texto do detalhe de cada pessoa: "Cartões R$ x · Fixas R$ y" */
+  detalhe(p: TotalPessoa): string {
+    const partes: string[] = [];
+    const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    if (p.cartoes) partes.push(`Cartões ${reais(p.cartoes)}`);
+    if (p.contaCorrente) partes.push(`Conta ${reais(p.contaCorrente)}`);
+    if (p.contasFixas) partes.push(`Fixas ${reais(p.contasFixas)}`);
+    return partes.join(' · ');
   }
 }
