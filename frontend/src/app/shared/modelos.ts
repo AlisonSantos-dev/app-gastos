@@ -386,8 +386,27 @@ export interface ResumoSync {
   transacoesNovas: number;
   transacoesExistentes: number;
   transacoesIgnoradas: number;
+  pendentesSubstituidas: number;  // pendentes que voltaram confirmadas com outro id (edições mantidas)
   erros: string[];
+  avisos: string[];               // avisos das conexões (ex.: "Santander: reconecte...")
   duracaoSegundos?: number;
+}
+
+/** UltimaSincronizacaoResponse: GET /api/sync/ultima */
+export interface UltimaSync {
+  ultima: {
+    origem: 'MANUAL' | 'AGENDADA';
+    inicio: string;
+    fim: string;
+    transacoesNovas: number;
+    faturasNovas: number;
+    pendentesSubstituidas: number;
+    pendentesRemovidas: number;
+    erros: string[];
+    avisos: string[];
+  } | null;
+  automaticaLigada: boolean;
+  proximaAgendada: string | null;
 }
 
 /** ContaFixaResponse: uma conta que vence todo mês (Copel, financiamento...) */

@@ -3,6 +3,8 @@
  *
  * Para o ADMIN, mostra:
  *   - o botão "Sincronizar agora" (busca as compras novas na Pluggy),
+ *   - quando foi a última sincronização (o app também sincroniza sozinho)
+ *     e os avisos dos bancos (ex.: "reconecte o Santander"),
  *   - quantas compras estão esperando na caixa (com atalho para lá),
  *   - quanto cada pessoa deve no mês escolhido,
  *   - se as faturas batem com o banco,
@@ -28,7 +30,7 @@ import { CartaoResumo } from '../../shared/componentes/cartao-resumo/cartao-resu
 import { SeletorMes } from '../../shared/componentes/seletor-mes/seletor-mes';
 import { competenciaAtual, rotulo } from '../../shared/competencia';
 import { TEXTO_SITUACAO, classeSituacao } from '../../shared/situacao';
-import { Fechamento, MesDoMembro, ResumoCaixa, ResumoSync, TotalPessoa } from '../../shared/modelos';
+import { Fechamento, MesDoMembro, ResumoCaixa, ResumoSync, TotalPessoa, UltimaSync } from '../../shared/modelos';
 
 @Component({
   selector: 'app-inicio-page',
@@ -63,6 +65,24 @@ export class InicioPage {
   readonly sincronizando = signal(false);
   readonly resultadoSync = signal<ResumoSync | null>(null);
   readonly erroSync = signal<string | null>(null);
+  readonly ultimaSync = signal<UltimaSync | null>(null);
+
+  /** "hoje às 06:30", "ontem às 18:30" ou "12/12 às 06:30" */
+  quando(iso: string | null | undefined): string {
+    if (!iso) return '';
+    const data = new Date(iso);
+    const hora = data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const hoje = new Date();
+    const ontem = new Date();
+    ontem.setDate(hoje.getDate() - 1);
+    const amanha = new Date();
+    amanha.setDate(hoje.getDate() + 1);
+    const mesmoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+    if (mesmoDia(data, hoje)) return `hoje às ${hora}`;
+    if (mesmoDia(data, ontem)) return `ontem às ${hora}`;
+    if (mesmoDia(data, amanha)) return `amanhã às ${hora}`;
+    return `${data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${hora}`;
+  }
 
   // ---------- valores calculados ----------
   /** As pessoas com valor no mês, da maior para a menor */
@@ -90,6 +110,7 @@ export class InicioPage {
 
     if (this.auth.ehAdmin()) {
       this.contestacaoService.listar('ABERTA').subscribe({ next: (l) => this.contestacoesAbertas.set(l.length) });
+      this.carregarUltimaSync();
     } else {
       // Membro: o primeiro da lista é o mês mais recente
       this.areaMembro.meses().subscribe({
@@ -124,6 +145,14 @@ export class InicioPage {
     });
   }
 
+  /** A última sincronização (manual ou automática) e os avisos dos bancos */
+  carregarUltimaSync(): void {
+    this.sincronizacaoService.ultima().subscribe({
+      next: (r) => this.ultimaSync.set(r),
+      error: () => this.ultimaSync.set(null),
+    });
+  }
+
   /**
    * "Sincronizar agora": busca as novidades na Pluggy e, no fim,
    * recarrega o painel (os totais e a caixa podem ter mudado).
@@ -137,6 +166,7 @@ export class InicioPage {
         this.sincronizando.set(false);
         this.resultadoSync.set(resumo);
         this.carregar();
+        this.carregarUltimaSync();
       },
       error: (falha: HttpErrorResponse) => {
         this.sincronizando.set(false);

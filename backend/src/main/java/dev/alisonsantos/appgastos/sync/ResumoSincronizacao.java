@@ -13,6 +13,7 @@ public class ResumoSincronizacao {
 
     private final Instant inicio = Instant.now();
     private Instant fim;
+    private OrigemSincronizacao origem = OrigemSincronizacao.MANUAL;
 
     private int contasNovas;
     private int contasExistentes;
@@ -23,7 +24,9 @@ public class ResumoSincronizacao {
     private int transacoesExistentes;
     private int transacoesIgnoradas;
     private int pendentesRemovidas;
+    private int pendentesSubstituidas;
     private final List<String> erros = new ArrayList<>();
+    private final List<ConexaoBanco> conexoes = new ArrayList<>();
 
     // ------------------------------------------------------------------
     // Contadores
@@ -63,6 +66,18 @@ public class ResumoSincronizacao {
 
     public void pendentesRemovidas(int quantidade) {
         pendentesRemovidas += quantidade;
+    }
+
+    public void pendentesSubstituidas(int quantidade) {
+        pendentesSubstituidas += quantidade;
+    }
+
+    public void adicionarConexao(ConexaoBanco conexao) {
+        conexoes.add(conexao);
+    }
+
+    public void setOrigem(OrigemSincronizacao origem) {
+        this.origem = origem;
     }
 
     public void adicionarErro(String erro) {
@@ -129,6 +144,24 @@ public class ResumoSincronizacao {
         return erros;
     }
 
+    public OrigemSincronizacao getOrigem() {
+        return origem;
+    }
+
+    public int getPendentesSubstituidas() {
+        return pendentesSubstituidas;
+    }
+
+    /** Como está a conexão com cada banco (status, última atualização, autorização). */
+    public List<ConexaoBanco> getConexoes() {
+        return conexoes;
+    }
+
+    /** Os avisos de todas as conexões juntos (ex.: "Santander: reconecte..."). */
+    public List<String> getAvisos() {
+        return conexoes.stream().flatMap(c -> c.avisos().stream()).toList();
+    }
+
     @Override
     public String toString() {
         return "contas novas=" + contasNovas
@@ -137,7 +170,9 @@ public class ResumoSincronizacao {
                 + ", transações novas=" + transacoesNovas
                 + ", existentes=" + transacoesExistentes
                 + ", ignoradas=" + transacoesIgnoradas
+                + ", pendentes confirmadas=" + pendentesSubstituidas
                 + ", pendentes removidas=" + pendentesRemovidas
-                + ", erros=" + erros.size();
+                + ", erros=" + erros.size()
+                + ", avisos=" + getAvisos().size();
     }
 }
