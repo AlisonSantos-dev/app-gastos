@@ -195,3 +195,41 @@ tbody tr:last-child td {
     padding: 2px 0;
   }
 }
+
+/* ---------- membro: último mês ---------- */
+.ultimo-mes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 480px;
+  margin-top: 16px;
+  color: var(--texto);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--superficie-2);
+  }
+
+  .falta {
+    font-size: 20px;
+  }
+
+  .detalhes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: var(--texto-suave);
+    font-size: 13px;
+  }
+
+  .ver {
+    color: var(--primaria);
+    font-size: 14px;
+    margin-top: 4px;
+  }
+}
+
+.aviso-caixa + .aviso-caixa {
+  margin-top: 10px;
+}

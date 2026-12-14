@@ -1,0 +1,110 @@
+<a routerLink="/meus-meses" class="voltar">‹ Meus meses</a>
+<h1>{{ titulo() }}</h1>
+
+@if (mensagem()) {
+  <p class="mensagem-ok">{{ mensagem() }}</p>
+}
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+
+@if (detalhe(); as d) {
+  <!-- Resumo -->
+  <div class="resumo">
+    <div class="cartao bloco">
+      <span class="suave-texto">Total do mês</span>
+      <strong>{{ d.resumo.devido | currency: 'BRL' }}</strong>
+    </div>
+    <div class="cartao bloco">
+      <span class="suave-texto">Já pagou</span>
+      <strong class="verde">{{ d.resumo.recebido | currency: 'BRL' }}</strong>
+    </div>
+    <div class="cartao bloco">
+      <span class="suave-texto">Falta</span>
+      <strong>{{ d.resumo.saldo | currency: 'BRL' }}</strong>
+      <span [class]="'selo-situacao ' + classeSituacao(d.resumo.situacao)">{{ texto[d.resumo.situacao] }}</span>
+    </div>
+  </div>
+
+  <!-- Contas da casa -->
+  @if (fixas().length > 0) {
+    <h2>Contas da casa</h2>
+    <ul class="itens cartao">
+      @for (i of fixas(); track $index) {
+        <li>
+          <span class="o-que">
+            {{ i.descricao }}
+            @if (i.detalhe) { <small class="suave-texto">{{ i.detalhe }}</small> }
+          </span>
+          <strong>{{ i.valor | currency: 'BRL' }}</strong>
+        </li>
+      }
+    </ul>
+  }
+
+  <!-- Compras -->
+  @if (gastos().length > 0) {
+    <h2>Compras</h2>
+    <ul class="itens cartao">
+      @for (i of gastos(); track $index) {
+        <li>
+          <span class="data">{{ i.data ? (i.data | date: 'dd/MM') : '' }}</span>
+          <span class="o-que">
+            {{ i.descricao }}
+            @if (i.dividida) { <span class="etiqueta">dividida</span> }
+            @if (i.detalhe) { <small class="suave-texto">{{ i.detalhe }}</small> }
+            @if (i.transacaoId && contestacaoPorCompra().get(i.transacaoId); as c) {
+              <small [class]="'status-contestacao ' + c.status.toLowerCase()">
+                {{ textoStatus(c) }}{{ c.resposta ? ': ' + c.resposta : '' }}
+              </small>
+            }
+          </span>
+          <strong>{{ i.valor | currency: 'BRL' }}</strong>
+          @if (i.transacaoId && !contestacaoPorCompra().has(i.transacaoId)) {
+            <button type="button" class="botao discreto pequeno" (click)="abrirContestacao(i)">Não é meu</button>
+          }
+
+          <!-- formulário da contestação, logo abaixo da compra -->
+          @if (contestandoId() === i.transacaoId && i.transacaoId) {
+            <form class="contestar" (ngSubmit)="enviarContestacao()">
+              <input name="motivo" [(ngModel)]="motivo" maxlength="255" placeholder="Por quê? (opcional) ex.: não fui eu que comprei" />
+              <button type="submit" class="botao primario pequeno" [disabled]="enviando()">Enviar</button>
+              <button type="button" class="botao discreto pequeno" (click)="contestandoId.set(null)">Cancelar</button>
+            </form>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <!-- Pagamentos -->
+  @if (d.recebimentos.length > 0) {
+    <h2>Pagamentos</h2>
+    <ul class="itens cartao">
+      @for (r of d.recebimentos; track r.id) {
+        <li>
+          <span class="data">{{ r.data ? (r.data | date: 'dd/MM') : '' }}</span>
+          <span class="o-que">{{ r.observacao ?? 'Pagamento' }}</span>
+          <strong class="verde">{{ r.valor | currency: 'BRL' }}</strong>
+        </li>
+      }
+    </ul>
+  }
+}
+
+<!-- Contas fixas das casas que a pessoa pode ver -->
+@if (contasFixas().length > 0) {
+  <h2>Contas das casas <small class="suave-texto">o que foi pago neste mês</small></h2>
+  <ul class="itens cartao">
+    @for (c of contasFixas(); track c.id) {
+      <li>
+        <span class="o-que">
+          {{ c.nome }}
+          <small class="suave-texto">{{ c.grupo }} · vence {{ c.vencimento | date: 'dd/MM' }}</small>
+        </span>
+        <span class="etiqueta">{{ c.situacao.toLowerCase() }}</span>
+        <strong>{{ (c.valorEfetivo ?? c.valorPrevisto) | currency: 'BRL' }}</strong>
+      </li>
+    }
+  </ul>
+}

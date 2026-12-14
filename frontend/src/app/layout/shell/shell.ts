@@ -24,13 +24,14 @@ const MENU_ADMIN: ItemMenu[] = [
   { rotulo: 'Transações', icone: '💳', rota: '/transacoes', pronto: true },
   { rotulo: 'Fechamento', icone: '📊', rota: '/fechamento', pronto: true },
   { rotulo: 'Recebimentos', icone: '💰', rota: '/recebimentos', pronto: true },
+  { rotulo: 'Contestações', icone: '🗣️', rota: '/contestacoes', pronto: true },
   { rotulo: 'Cadastros', icone: '⚙️', rota: '/cadastros', pronto: true },
 ];
 
 // Menu de quem é membro (Gabi, mãe, pai): só o que é dele
 const MENU_MEMBRO: ItemMenu[] = [
   { rotulo: 'Início', icone: '🏠', rota: '/inicio', pronto: true },
-  { rotulo: 'Meus meses', icone: '📅', rota: '/meus-meses', pronto: false },
+  { rotulo: 'Meus meses', icone: '📅', rota: '/meus-meses', pronto: true },
 ];
 
 @Component({

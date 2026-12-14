@@ -1,0 +1,58 @@
+<h1>Contestações</h1>
+<p class="suave-texto">Quando alguém da família diz "essa compra não é minha".</p>
+
+<nav class="abas" aria-label="Filtrar">
+  @for (a of abas; track a.status) {
+    <button type="button" class="aba" [class.ativa]="status() === a.status" (click)="status.set(a.status)">
+      {{ a.texto }}
+    </button>
+  }
+</nav>
+
+@if (mensagem()) {
+  <p class="mensagem-ok">
+    {{ mensagem() }}
+    <a routerLink="/transacoes">Ir para Transações</a>
+  </p>
+}
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+
+@if (lista().length === 0) {
+  <p class="cartao suave-texto">Nenhuma contestação {{ status() === 'ABERTA' ? 'aberta' : 'aqui' }}. 🎉</p>
+}
+
+<ul class="lista">
+  @for (c of lista(); track c.id) {
+    <li class="cartao">
+      <div class="cabeca">
+        <strong>{{ c.pessoa }}</strong>
+        <span class="suave-texto">{{ rotulo(c.competencia) }} · {{ c.criadoEm | date: 'dd/MM HH:mm' }}</span>
+        <strong class="valor">{{ c.valor | currency: 'BRL' }}</strong>
+      </div>
+      <p class="compra">{{ c.descricao }}</p>
+      @if (c.motivo) {
+        <p class="motivo">“{{ c.motivo }}”</p>
+      }
+
+      @if (c.status === 'ABERTA') {
+        <div class="responder">
+          <input [(ngModel)]="respostas[c.id]" maxlength="255" placeholder="Resposta (opcional)" />
+          <button type="button" class="botao primario pequeno" (click)="resolver(c, true)" [disabled]="processando() === c.id">
+            Aceitar
+          </button>
+          <button type="button" class="botao discreto pequeno" (click)="resolver(c, false)" [disabled]="processando() === c.id">
+            Recusar
+          </button>
+        </div>
+      } @else {
+        <p class="suave-texto">
+          {{ c.status === 'ACEITA' ? '✅ Aceita' : '❌ Recusada' }}
+          @if (c.resolvidoEm) { em {{ c.resolvidoEm | date: 'dd/MM HH:mm' }} }
+          @if (c.resposta) { · “{{ c.resposta }}” }
+        </p>
+      }
+    </li>
+  }
+</ul>

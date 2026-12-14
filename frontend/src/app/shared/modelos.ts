@@ -447,3 +447,61 @@ export interface PedidoUsuario {
   perfil: 'ADMIN' | 'MEMBRO';
   pessoaId: number | null;
 }
+
+// ---------------------------------------------------------------- Etapa 27 (parte B): área do membro e contestações
+
+/** MesDoMembroResponse: o resumo de um mês PUBLICADO, do ponto de vista do membro */
+export interface MesDoMembro {
+  competencia: string;
+  publicadoEm: string;
+  devido: number;
+  recebido: number;
+  saldo: number;
+  situacao: SituacaoRecebimento;
+}
+
+/** DetalheMesMembroResponse */
+export interface DetalheMesMembro {
+  resumo: MesDoMembro;
+  cartoes: number;
+  contaCorrente: number;
+  contasFixas: number;
+  itens: ItemFechamento[];
+  recebimentos: Recebimento[];
+}
+
+/** ContaFixaMesResponse: uma conta fixa num mês (das casas que o membro pode ver) */
+export interface ContaFixaMes {
+  id: number;
+  contaFixaId: number;
+  nome: string;
+  grupo: string | null;
+  competencia: string;
+  vencimento: string;
+  valorPrevisto: number | null;
+  valorPago: number | null;
+  valorEfetivo: number | null;
+  dataPagamento: string | null;
+  situacao: string;  // PAGA, PENDENTE, ATRASADA...
+  transacaoId: number | null;
+  observacao: string | null;
+  partes: { pessoaId: number; pessoa: string; valor: number }[];
+}
+
+export type StatusContestacao = 'ABERTA' | 'ACEITA' | 'RECUSADA';
+
+/** ContestacaoResponse: "essa compra não é minha" */
+export interface Contestacao {
+  id: number;
+  pessoaId: number;
+  pessoa: string;
+  competencia: string;
+  transacaoId: number;
+  descricao: string;
+  valor: number;
+  motivo: string | null;
+  status: StatusContestacao;
+  resposta: string | null;
+  criadoEm: string;
+  resolvidoEm: string | null;
+}

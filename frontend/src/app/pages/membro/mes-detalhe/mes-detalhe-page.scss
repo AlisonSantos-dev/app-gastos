@@ -1,0 +1,110 @@
+.voltar {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: var(--texto-suave);
+  text-decoration: none;
+}
+
+h2 {
+  font-size: 16px;
+  margin: 24px 0 8px;
+
+  small {
+    font-size: 12px;
+    font-weight: 400;
+  }
+}
+
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+
+  strong {
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.verde {
+  color: var(--sucesso);
+}
+
+.itens {
+  list-style: none;
+  margin: 0;
+  padding: 4px 16px;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--borda);
+    font-variant-numeric: tabular-nums;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+}
+
+.data {
+  color: var(--texto-suave);
+  width: 44px;
+  font-size: 13px;
+}
+
+.o-que {
+  flex: 1;
+  min-width: 160px;
+
+  small {
+    display: block;
+    font-size: 12px;
+  }
+}
+
+.status-contestacao {
+  color: var(--alerta);
+
+  &.aceita {
+    color: var(--sucesso);
+  }
+
+  &.recusada {
+    color: var(--erro);
+  }
+}
+
+.contestar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+
+  input {
+    flex: 1;
+    min-width: 200px;
+    background: var(--superficie-2);
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    color: var(--texto);
+    font: inherit;
+    padding: 6px 10px;
+  }
+}
+
+/* o selo não estica na largura do bloco */
+.bloco .selo-situacao {
+  align-self: flex-start;
+}

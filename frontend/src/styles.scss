@@ -375,3 +375,29 @@ h3 {
   font-size: 12px;
   color: var(--texto-suave);
 }
+
+/* Selo da situação de pagamento (área do membro e Início) */
+.selo-situacao {
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto-suave);
+  font-size: 12px;
+  padding: 1px 10px;
+  white-space: nowrap;
+}
+
+.situacao-quitado,
+.situacao-sem_debito {
+  border-color: var(--sucesso);
+  color: var(--sucesso);
+}
+
+.situacao-parcial {
+  border-color: var(--alerta);
+  color: var(--alerta);
+}
+
+.situacao-pendente {
+  border-color: var(--erro);
+  color: var(--erro);
+}

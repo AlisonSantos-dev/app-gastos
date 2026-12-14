@@ -9,6 +9,9 @@
  *   /fechamento    -> a conta de cada pessoa no mês (só ADMIN)
  *   /recebimentos  -> quem pagou e quem deve (só ADMIN)
  *   /cadastros/... -> pessoas, cartões, regras, contas fixas, divisões e usuários (só ADMIN)
+ *   /contestacoes  -> responder "essa compra não é minha" (só ADMIN)
+ *   /meus-meses    -> área do membro: os meses publicados da pessoa logada
+ *   /meus-meses/2026-12 -> o detalhe de um mês
  *   /              -> manda para /inicio
  *   qualquer outra -> manda para /inicio
  *
@@ -65,6 +68,24 @@ export const routes: Routes = [
         canActivate: [adminGuard],
         title: 'Recebimentos · App Gastos',
         loadComponent: () => import('./pages/recebimentos/recebimentos-page').then((m) => m.RecebimentosPage),
+      },
+      {
+        path: 'contestacoes',
+        canActivate: [adminGuard],
+        title: 'Contestações · App Gastos',
+        loadComponent: () => import('./pages/contestacoes/contestacoes-page').then((m) => m.ContestacoesPage),
+      },
+      // Área do membro: qualquer pessoa logada (o backend só devolve os dados DELA)
+      {
+        path: 'meus-meses',
+        title: 'Meus meses · App Gastos',
+        loadComponent: () => import('./pages/membro/meus-meses/meus-meses-page').then((m) => m.MeusMesesPage),
+      },
+      {
+        // ":competencia" é um pedaço variável da URL, como o @PathVariable do Spring
+        path: 'meus-meses/:competencia',
+        title: 'Detalhe do mês · App Gastos',
+        loadComponent: () => import('./pages/membro/mes-detalhe/mes-detalhe-page').then((m) => m.MesDetalhePage),
       },
       {
         path: 'cadastros',

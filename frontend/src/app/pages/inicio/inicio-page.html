@@ -2,7 +2,25 @@
 
 @if (!auth.ehAdmin()) {
   <!-- ===================== MEMBRO ===================== -->
-  <p class="suave">Em breve você vai ver aqui o resumo dos seus gastos de cada mês.</p>
+  @if (ultimoMes(); as m) {
+    <a routerLink="/meus-meses" class="cartao ultimo-mes">
+      <span class="suave">Último mês fechado: <strong>{{ rotulo(m.competencia) }}</strong></span>
+      <span class="falta">
+        @if (m.saldo > 0) {
+          Falta pagar <strong>{{ m.saldo | currency: 'BRL' }}</strong>
+        } @else {
+          Tudo pago ✅
+        }
+      </span>
+      <span class="detalhes">
+        devia {{ m.devido | currency: 'BRL' }} · pagou {{ m.recebido | currency: 'BRL' }}
+        <span [class]="'selo-situacao ' + classeSituacao(m.situacao)">{{ textoSituacao[m.situacao] }}</span>
+      </span>
+      <span class="ver">Ver meus meses ›</span>
+    </a>
+  } @else if (semMeses()) {
+    <p class="suave">Nenhum mês fechado ainda. Quando o Alison publicar, ele aparece aqui.</p>
+  }
 } @else {
   <!-- ===================== ADMIN ===================== -->
 
@@ -45,6 +63,18 @@
   }
   @if (erroSync()) {
     <p class="aviso-erro">{{ erroSync() }}</p>
+  }
+
+  <!-- Contestações abertas -->
+  @if (contestacoesAbertas() > 0) {
+    <a routerLink="/contestacoes" class="cartao aviso-caixa">
+      <span class="icone" aria-hidden="true">🗣️</span>
+      <span>
+        <strong>{{ contestacoesAbertas() }} {{ contestacoesAbertas() === 1 ? 'contestação espera' : 'contestações esperam' }} resposta</strong>
+        <small class="suave">alguém disse "essa compra não é minha"</small>
+      </span>
+      <span class="seta" aria-hidden="true">›</span>
+    </a>
   }
 
   <!-- Aviso da caixa -->

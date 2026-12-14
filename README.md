@@ -54,7 +54,7 @@ Mais detalhes em [Arquitetura e decisões](docs/arquitetura.md).
 | Segurança | Spring Security, JWT (HS256), BCrypt |
 | Testes | JUnit 5, AssertJ, Testcontainers |
 | Planilhas | Apache POI |
-| Frontend | Angular (PWA), Tailwind CSS |
+| Frontend | Angular 22 (standalone, signals), SCSS, PWA (service worker) |
 | Integração | Open Finance via Pluggy |
 | Infra | Docker, Docker Compose, Caddy, GitHub Actions, VPS Linux |
 
@@ -127,6 +127,27 @@ O `.env` precisa de três variáveis a mais:
 
 Depois, faça login em `POST /api/auth/login` e envie o token em todas as requisições: `Authorization: Bearer <token>`.
 
+### Frontend
+
+Pré-requisitos: **Node.js 24** e o **Angular CLI** (`npm install -g @angular/cli`). O backend precisa estar rodando.
+
+```bash
+cd frontend
+npm install      # só na primeira vez
+ng serve         # http://localhost:4200
+```
+
+O front chama a API em `http://localhost:8080/api`, e o backend só aceita chamadas do navegador vindas das origens em `CORS_ORIGENS` (padrão: `http://localhost:4200`).
+
+Para testar a versão instalável (PWA), que só existe no build de produção:
+
+```bash
+ng build
+npx http-server dist/frontend/browser -p 4200 -P "http://localhost:4200?"
+```
+
+Telas: login, início (painel do mês e "Sincronizar agora"), caixa de entrada, transações (edição, divisão e regras), fechamento (com cópia da conta para o WhatsApp), recebimentos, contestações e cadastros (pessoas, cartões e contas, regras, contas fixas, divisões e usuários). O **membro** vê o início com o último mês fechado e a área "Meus meses", com o detalhe de cada mês e o botão "Não é meu".
+
 ## Endpoints
 
 | Método | Caminho | O que faz |
@@ -163,8 +184,9 @@ Depois, faça login em `POST /api/auth/login` e envie o token em todas as requis
 | `GET` | `/api/eu/contas-fixas/{mês}` | **Membro:** as contas fixas que ele pode ver |
 | `GET` `POST` | `/api/eu/contestacoes` | **Membro:** "Não é minha" |
 
-Todas as rotas, menos o login e o `/actuator/health`, exigem o token. As rotas `/api/eu` são de qualquer usuário logado (cada um vê só o que é seu); as outras, só do administrador.
 | `GET` | `/api/pluggy/status` | Status da conexão com a Pluggy |
+
+Todas as rotas, menos o login e o `/actuator/health`, exigem o token. As rotas `/api/eu` são de qualquer usuário logado (cada um vê só o que é seu); as outras, só do administrador.
 
 Filtros de `/api/transacoes`: `contaId`, `cartao`, `faturaId`, `tipo`, `somenteGastos`, `de`, `ate`, `texto`, `pagina` e `tamanho`.
 
@@ -186,7 +208,7 @@ app-gastos/
 - [x] **Fase 2:** Identificação das compras · `v0.2.0`
 - [x] **Fase 3:** Divisões, contas fixas e fechamento do mês · `v0.3.0`
 - [x] **Fase 4:** Usuários, perfis e segurança · `v0.4.0`
-- [ ] **Fase 5:** Frontend em Angular · `v0.5.0`
+- [x] **Fase 5:** Frontend em Angular · `v0.5.0`
 - [ ] **Fase 6:** Automação e deploy · `v1.0.0`
 - [ ] **Fase 7:** Dashboard · `v1.1.0`
 - [ ] **Fase 8:** MCP e recursos de IA · `v1.2.0`
