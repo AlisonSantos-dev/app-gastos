@@ -6,6 +6,7 @@
  *   DELETE /api/usuarios/{id}            desativar (você não consegue desativar a si mesmo)
  *   POST   /api/usuarios/{id}/reativar
  *   POST   /api/usuarios/{id}/senha      definir uma senha nova
+ *   POST   /api/usuarios/{id}/convite    mandar o e-mail para a pessoa criar a senha
  */
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -13,7 +14,7 @@ import { Observable } from 'rxjs';
 
 import { API_URL } from '../core/api';
 import { Usuario } from '../core/auth/auth.models';
-import { PedidoUsuario } from '../shared/modelos';
+import { ConviteResposta, PedidoUsuario } from '../shared/modelos';
 
 @Injectable({ providedIn: 'root' })
 export class UsuarioService {
@@ -38,5 +39,9 @@ export class UsuarioService {
 
   redefinirSenha(id: number, novaSenha: string): Observable<void> {
     return this.http.post<void>(`${this.url}/${id}/senha`, { novaSenha });
+  }
+
+  convidar(id: number): Observable<ConviteResposta> {
+    return this.http.post<ConviteResposta>(`${this.url}/${id}/convite`, null);
   }
 }

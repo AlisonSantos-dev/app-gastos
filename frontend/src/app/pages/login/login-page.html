@@ -17,6 +17,10 @@
       </div>
     </header>
 
+    @if (senhaCriada()) {
+      <p class="aviso-info">Senha criada! Agora é só entrar com o seu e-mail e a senha nova.</p>
+    }
+
     @if (expirou()) {
       <p class="aviso-info">Sua sessão expirou. Entre de novo.</p>
     }
@@ -62,5 +66,7 @@
         {{ carregando() ? 'Entrando...' : 'Entrar' }}
       </button>
     </form>
+
+    <p class="rodape-login"><a routerLink="/esqueci-senha">Esqueci minha senha</a></p>
   </section>
 </main>

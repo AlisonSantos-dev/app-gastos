@@ -83,3 +83,32 @@
   width: 100%;
   margin-top: 8px;
 }
+
+/* Links embaixo do formulário ("Esqueci minha senha", "Voltar") */
+.rodape-login {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 14px;
+
+  a {
+    color: var(--primaria);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+/* O botão "Voltar para o login" é um <a> com cara de botão */
+a.entrar {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.suave-texto {
+  color: var(--texto-suave);
+  font-size: 13px;
+}

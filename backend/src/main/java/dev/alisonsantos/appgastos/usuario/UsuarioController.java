@@ -23,15 +23,18 @@ import java.util.List;
  * DELETE /api/usuarios/{id}                  desativa (204)
  * POST   /api/usuarios/{id}/reativar         (204)
  * POST   /api/usuarios/{id}/senha            redefine a senha de alguém (204)
+ * POST   /api/usuarios/{id}/convite          manda o e-mail para a pessoa criar a senha
  */
 @RestController
 @RequestMapping("/api/usuarios")
 public class UsuarioController {
 
     private final UsuarioService service;
+    private final AcessoPorEmailService acessoPorEmail;
 
-    public UsuarioController(UsuarioService service) {
+    public UsuarioController(UsuarioService service, AcessoPorEmailService acessoPorEmail) {
         this.service = service;
+        this.acessoPorEmail = acessoPorEmail;
     }
 
     @GetMapping
@@ -64,5 +67,14 @@ public class UsuarioController {
     public ResponseEntity<Void> redefinirSenha(@PathVariable Long id, @Valid @RequestBody NovaSenhaRequest pedido) {
         service.redefinirSenha(id, pedido.novaSenha());
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Manda o convite por e-mail (primeiro acesso, ou para alguém que
+     * esqueceu a senha). O link também volta na resposta.
+     */
+    @PostMapping("/{id}/convite")
+    public ConviteResponse convidar(@PathVariable Long id) {
+        return acessoPorEmail.convidar(id);
     }
 }

@@ -87,7 +87,12 @@ public class UsuarioService {
         if (repository.existsByEmail(email)) {
             throw new RegraNegocioException("Já existe um usuário com o e-mail " + email + ".");
         }
-        SenhaForte.validar(pedido.senha());
+        // Sem senha: uma aleatória, que ninguém conhece. A pessoa cria a dela pelo convite.
+        boolean semSenha = pedido.senha() == null || pedido.senha().isBlank();
+        String senha = semSenha ? CodigoSeguro.gerar() : pedido.senha();
+        if (!semSenha) {
+            SenhaForte.validar(senha);
+        }
 
         Pessoa pessoa = null;
         if (pedido.pessoaId() != null) {
@@ -100,7 +105,7 @@ public class UsuarioService {
             throw new RegraNegocioException("Um membro precisa estar ligado a uma pessoa (pessoaId).");
         }
 
-        Usuario usuario = new Usuario(email, passwordEncoder.encode(pedido.senha()), pedido.perfil(), pessoa);
+        Usuario usuario = new Usuario(email, passwordEncoder.encode(senha), pedido.perfil(), pessoa);
         return UsuarioResponse.de(repository.save(usuario));
     }
 

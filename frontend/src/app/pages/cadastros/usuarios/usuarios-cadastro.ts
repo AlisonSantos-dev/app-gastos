@@ -7,6 +7,10 @@
  *
  * Senhas: no mínimo 8 caracteres, com letras e números. Ninguém consegue
  * VER uma senha (nem você): dá só para definir uma nova.
+ *
+ * CONVITE (Etapa 29): o jeito recomendado. Você cria o login SEM senha e o
+ * app manda um e-mail para a pessoa criar a dela. O botão "✉️ Convite"
+ * também serve para quem esqueceu a senha.
  */
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -17,16 +21,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Usuario } from '../../../core/auth/auth.models';
 import { PessoaService } from '../../../servicos/pessoa.service';
 import { UsuarioService } from '../../../servicos/usuario.service';
-import { PedidoUsuario, Pessoa } from '../../../shared/modelos';
-
-/** A mesma regra do backend (SenhaForte), para avisar antes de enviar */
-function senhaFraca(senha: string): string | null {
-  if (senha.length < 8) return 'A senha precisa ter pelo menos 8 caracteres.';
-  if (senha.length > 72) return 'A senha pode ter no máximo 72 caracteres.';
-  // \p{L} = qualquer letra (inclusive com acento), como o Character.isLetter do Java
-  if (!/\p{L}/u.test(senha) || !/\d/.test(senha)) return 'A senha precisa ter letras e números.';
-  return null;
-}
+import { ConviteResposta, PedidoUsuario, Pessoa } from '../../../shared/modelos';
+import { senhaFraca } from '../../../shared/senha';
 
 @Component({
   selector: 'app-usuarios-cadastro',
@@ -50,6 +46,11 @@ export class UsuariosCadastro {
   // Formulário "novo usuário"
   readonly criando = signal(false);
   form: PedidoUsuario = { email: '', senha: '', perfil: 'MEMBRO', pessoaId: null };
+
+  // Resultado do último convite (com o link, para copiar se precisar)
+  readonly convite = signal<ConviteResposta | null>(null);
+  readonly enviandoConvite = signal<number | null>(null);
+  readonly copiado = signal(false);
 
   // Formulário "nova senha" (de qual usuário)
   readonly trocandoSenhaDe = signal<Usuario | null>(null);
@@ -77,7 +78,9 @@ export class UsuariosCadastro {
   }
 
   criar(): void {
-    const problema = senhaFraca(this.form.senha);
+    // Senha em branco = convite por e-mail (a pessoa cria a dela)
+    const comSenha = this.form.senha.length > 0;
+    const problema = comSenha ? senhaFraca(this.form.senha) : null;
     if (!this.form.email.trim()) {
       this.erro.set('Informe o e-mail.');
       return;
@@ -96,8 +99,12 @@ export class UsuariosCadastro {
         this.salvando.set(false);
         this.criando.set(false);
         this.form.senha = ''; // não deixa a senha parada na memória
-        this.mostrar(`Login de ${u.email} criado.`);
         this.carregar();
+        if (comSenha) {
+          this.mostrar(`Login de ${u.email} criado.`);
+        } else {
+          this.convidar(u); // sem senha: já manda o convite
+        }
       },
       error: (falha: HttpErrorResponse) => this.falhou(falha),
     });
@@ -130,6 +137,30 @@ export class UsuariosCadastro {
       },
       error: (falha: HttpErrorResponse) => this.falhou(falha),
     });
+  }
+
+  // ======================================================= convite por e-mail
+
+  convidar(u: Usuario): void {
+    this.erro.set(null);
+    this.convite.set(null);
+    this.copiado.set(false);
+    this.enviandoConvite.set(u.id);
+    this.usuarioService.convidar(u.id).subscribe({
+      next: (resposta) => {
+        this.enviandoConvite.set(null);
+        this.convite.set(resposta);
+      },
+      error: (falha: HttpErrorResponse) => {
+        this.enviandoConvite.set(null);
+        this.falhou(falha);
+      },
+    });
+  }
+
+  /** Copia o link do convite (para mandar pelo WhatsApp, se o e-mail falhar) */
+  copiarLink(link: string): void {
+    navigator.clipboard.writeText(link).then(() => this.copiado.set(true));
   }
 
   // ======================================================= ativar / desativar
