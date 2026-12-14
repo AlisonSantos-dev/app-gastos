@@ -36,6 +36,9 @@ export class TransacaoService {
     if (filtro.cartao?.trim()) params = params.set('cartao', filtro.cartao.trim());
     if (filtro.somenteGastos) params = params.set('somenteGastos', true);
     if (filtro.pessoaId) params = params.set('pessoaId', filtro.pessoaId);
+    if (filtro.contaId) params = params.set('contaId', filtro.contaId);
+    if (filtro.tipoConta) params = params.set('tipoConta', filtro.tipoConta);
+    if (filtro.competencia) params = params.set('competencia', filtro.competencia);
     return this.http.get<Pagina<Transacao>>(this.url, { params });
   }
 

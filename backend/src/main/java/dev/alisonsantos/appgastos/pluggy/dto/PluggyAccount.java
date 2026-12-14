@@ -21,6 +21,7 @@ public record PluggyAccount(
         String marketingName,
         String number,
         BigDecimal balance,
-        String currencyCode
+        String currencyCode,
+        PluggyCreditData creditData
 ) {
 }

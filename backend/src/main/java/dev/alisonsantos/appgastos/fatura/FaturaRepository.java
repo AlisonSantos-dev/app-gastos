@@ -13,6 +13,12 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
     /** Usado na sincronização para saber se a fatura já existe. */
     Optional<Fatura> findByPluggyBillId(String pluggyBillId);
 
+    /**
+     * As faturas ABERTAS (previstas) de uma conta: as que ainda não existem
+     * na Pluggy (sem o id dela). Da que fecha primeiro para a última.
+     */
+    List<Fatura> findByContaIdAndPluggyBillIdIsNullOrderByDataVencimentoAsc(Long contaId);
+
     /** Faturas de uma conta, da mais recente para a mais antiga. */
     List<Fatura> findByContaIdOrderByDataVencimentoDesc(Long contaId);
 

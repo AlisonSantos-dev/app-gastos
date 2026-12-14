@@ -1,22 +1,56 @@
-<h1>Transações</h1>
+<h1>Cartão de crédito</h1>
 
 <!--
   O formulário de filtros. (ngSubmit) busca quando você aperta Enter
   em qualquer campo ou clica em Buscar.
   O "name" em cada campo é obrigatório quando se usa ngModel dentro de um <form>.
 -->
+<p class="explicacao suave">
+  As compras do <strong>cartão de crédito</strong>, pelo <strong>mês da fatura</strong> (o vencimento):
+  as compras de dezembro estão na fatura de <strong>janeiro</strong>. Enquanto a fatura não fecha, ela fica
+  <span class="selo-aberta">aberta</span> e as compras vão chegando a cada sincronização: já dá para definir o dono.
+  Pix e boletos ficam em <strong>Conta corrente</strong>.
+</p>
+
+<div class="barra-mes">
+  @if (!todosOsMeses()) {
+    <app-seletor-mes [(competencia)]="competencia" />
+  } @else {
+    <strong>Todos os meses</strong>
+  }
+  <label class="todos-meses">
+    <input type="checkbox" [checked]="todosOsMeses()" (change)="todosOsMeses.set(!todosOsMeses())" />
+    Todos os meses
+  </label>
+</div>
+
+<!-- As faturas do mês: aberta (prevista) ou fechada (conferida com o banco) -->
+@if (faturas().length > 0) {
+  <div class="faturas">
+    @for (f of faturas(); track f.faturaId) {
+      <!-- Clicar filtra a lista por este cartão (clicar de novo tira o filtro) -->
+      <button type="button" class="cartao fatura" [class.aberta]="f.aberta" [class.escolhida]="faturaEscolhida(f)"
+              (click)="filtrarPorFatura(f)" title="Mostrar só as compras deste cartão">
+        <span class="nome">{{ f.cartao }}</span>
+        <small class="suave">vence {{ f.vencimento | date: 'dd/MM' }}</small>
+        @if (f.aberta) {
+          <span class="selo-aberta">aberta{{ f.fechamento ? ' · fecha ' + (f.fechamento | date: 'dd/MM') : '' }}</span>
+          <strong>{{ f.somaApp | currency: 'BRL' }}</strong>
+          <small class="suave">até agora</small>
+        } @else {
+          <span>{{ f.bate ? '✅ confere' : '⚠️ diferença ' + (f.diferenca | currency: 'BRL') }}</span>
+          <strong>{{ f.somaApp | currency: 'BRL' }}</strong>
+          <small class="suave">banco {{ f.totalOficial | currency: 'BRL' }}</small>
+        }
+      </button>
+    }
+  </div>
+}
+
 <form class="filtros cartao" (ngSubmit)="buscar()">
   <div class="campo texto">
     <label for="texto">Buscar</label>
     <input id="texto" name="texto" [(ngModel)]="filtro.texto" placeholder="descrição, nome ou loja (ex.: UBER)" />
-  </div>
-  <div class="campo">
-    <label for="de">De</label>
-    <input id="de" name="de" type="date" [(ngModel)]="filtro.de" />
-  </div>
-  <div class="campo">
-    <label for="ate">Até</label>
-    <input id="ate" name="ate" type="date" [(ngModel)]="filtro.ate" />
   </div>
   <div class="campo">
     <label for="pessoa">Pessoa</label>
@@ -28,8 +62,17 @@
       }
     </select>
   </div>
+  <div class="campo">
+    <label for="conta">Cartão</label>
+    <select id="conta" name="conta" [(ngModel)]="filtro.contaId">
+      <option [ngValue]="null">Todos</option>
+      @for (c of contasCartao(); track c.id) {
+        <option [ngValue]="c.id">{{ c.nome }}</option>
+      }
+    </select>
+  </div>
   <div class="campo cartao-final">
-    <label for="cartao">Cartão</label>
+    <label for="cartao">Final</label>
     <input id="cartao" name="cartao" [(ngModel)]="filtro.cartao" maxlength="4" placeholder="final" />
   </div>
   <label class="somente-gastos">
@@ -70,6 +113,8 @@
               <small class="suave">
                 {{ t.cartao ? 'cartão ' + t.cartao : t.conta }}
                 @if (t.parcela) { · {{ t.parcela }} }
+                @if (t.status === 'PENDENTE') { · <span class="pendente">pendente</span> }
+                @if (todosOsMeses() && t.faturaVencimento) { · fatura {{ t.faturaVencimento | date: 'MM/yy' }} }
                 @if (t.contaNosGastos && t.origemDescricao === 'BANCO') { · <span class="sem-nome">sem nome</span> }
               </small>
             </span>

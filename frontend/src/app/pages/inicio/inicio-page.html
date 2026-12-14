@@ -182,11 +182,20 @@
             <tbody>
               @for (fat of f.conferencia; track fat.faturaId) {
                 <tr>
-                  <td>{{ fat.bate ? '✅' : '⚠️' }} {{ fat.cartao }}</td>
-                  <td>{{ fat.vencimento | date: 'dd/MM/yyyy' }}</td>
-                  <td class="num">{{ fat.totalOficial | currency: 'BRL' }}</td>
-                  <td class="num">{{ fat.somaApp | currency: 'BRL' }}</td>
-                  <td class="num" [class.ruim]="!fat.bate">{{ fat.diferenca | currency: 'BRL' }}</td>
+                  @if (fat.aberta) {
+                    <!-- Fatura aberta: o banco ainda não fechou, então não tem o que conferir -->
+                    <td>🕓 {{ fat.cartao }}</td>
+                    <td>{{ fat.vencimento | date: 'dd/MM/yyyy' }}</td>
+                    <td class="num suave">aberta{{ fat.fechamento ? ' · fecha ' + (fat.fechamento | date: 'dd/MM') : '' }}</td>
+                    <td class="num">{{ fat.somaApp | currency: 'BRL' }}</td>
+                    <td class="num suave">—</td>
+                  } @else {
+                    <td>{{ fat.bate ? '✅' : '⚠️' }} {{ fat.cartao }}</td>
+                    <td>{{ fat.vencimento | date: 'dd/MM/yyyy' }}</td>
+                    <td class="num">{{ fat.totalOficial | currency: 'BRL' }}</td>
+                    <td class="num">{{ fat.somaApp | currency: 'BRL' }}</td>
+                    <td class="num" [class.ruim]="!fat.bate">{{ fat.diferenca | currency: 'BRL' }}</td>
+                  }
                 </tr>
               }
             </tbody>

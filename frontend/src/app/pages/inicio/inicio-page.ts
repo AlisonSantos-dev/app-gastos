@@ -94,7 +94,8 @@ export class InicioPage {
 
   /** Quantas faturas batem / quantas existem */
   readonly faturasOk = computed(() => {
-    const lista = this.fechamento()?.conferencia ?? [];
+    // Só as fechadas: a aberta ainda não tem o total do banco para conferir
+    const lista = (this.fechamento()?.conferencia ?? []).filter((f) => !f.aberta);
     return { batem: lista.filter((f) => f.bate).length, total: lista.length };
   });
 

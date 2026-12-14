@@ -174,7 +174,10 @@ public class SincronizacaoService {
                 Long contaId = persistencia.salvarConta(itemId, conta, resumo);
 
                 if ("CREDIT".equals(conta.type())) {
+                    // Primeiro as fechadas (que podem "fechar" uma aberta prevista)...
                     persistencia.salvarFaturas(contaId, apiClient.listarFaturas(conta.id()), resumo);
+                    // ...depois a aberta, com as datas que a Pluggy informa do cartão
+                    persistencia.salvarFaturaAberta(contaId, conta.creditData());
                 }
 
                 // Sem datas: busca todo o histórico disponível na Pluggy

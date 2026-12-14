@@ -17,6 +17,7 @@ import dev.alisonsantos.appgastos.legenda.RegraRepository;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyAccount;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyBill;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyCreditCardMetadata;
+import dev.alisonsantos.appgastos.pluggy.dto.PluggyCreditData;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyTransaction;
 import dev.alisonsantos.appgastos.transacao.StatusTransacao;
 import dev.alisonsantos.appgastos.transacao.Transacao;
@@ -26,11 +27,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -51,6 +56,9 @@ import java.util.stream.Collectors;
 public class SincronizacaoPersistencia {
 
     private static final Logger log = LoggerFactory.getLogger(SincronizacaoPersistencia.class);
+
+    /** "Hoje" é o dia no Brasil, mesmo com o servidor em UTC. */
+    private static final ZoneId FUSO_BRASIL = ZoneId.of("America/Sao_Paulo");
 
     private final ContaRepository contaRepository;
     private final CartaoRepository cartaoRepository;
@@ -138,9 +146,18 @@ public class SincronizacaoPersistencia {
 
             Fatura fatura = faturaRepository.findByPluggyBillId(faturaPluggy.id()).orElse(null);
             if (fatura == null) {
-                fatura = new Fatura(conta, PluggyConversor.data(faturaPluggy.dueDate()));
+                // A fatura que o app já tinha PREVISTO (aberta) vira a oficial: as
+                // mesmas compras, agora com o total do banco para conferir.
+                LocalDate vencimento = PluggyConversor.data(faturaPluggy.dueDate());
+                fatura = faturaAbertaPerto(contaId, vencimento);
+                if (fatura == null) {
+                    fatura = new Fatura(conta, vencimento);
+                    resumo.faturaNova();
+                } else {
+                    resumo.faturaAtualizada();
+                    log.info("Sync: a fatura aberta de {} fechou ({})", vencimento, conta.getNome());
+                }
                 fatura.setPluggyBillId(faturaPluggy.id());
-                resumo.faturaNova();
             } else {
                 resumo.faturaAtualizada();
             }
@@ -157,6 +174,51 @@ public class SincronizacaoPersistencia {
             }
             faturaRepository.save(fatura);
         }
+    }
+
+    /**
+     * A FATURA ABERTA (a que ainda recebe compras), a partir do que a Pluggy
+     * diz da conta de cartão: quando ela fecha e quando vence.
+     *
+     * Ela existe no app ANTES de o banco fechar a fatura. Assim a compra de
+     * hoje já cai no mês certo (ex.: compra em dezembro → fatura que vence em
+     * janeiro), e você resolve o dono enquanto ainda lembra o que comprou.
+     */
+    @Transactional
+    public void salvarFaturaAberta(Long contaId, PluggyCreditData dadosCartao) {
+        // A última fatura FECHADA (com id da Pluggy): base do plano B
+        Fatura ultimaFechada = faturaRepository.findByContaIdOrderByDataVencimentoDesc(contaId).stream()
+                .filter(f -> f.getPluggyBillId() != null)
+                .findFirst()
+                .orElse(null);
+
+        Optional<PrevisaoFatura.Datas> datas = PrevisaoFatura.faturaAbertaAtual(dadosCartao, ultimaFechada);
+        if (datas.isEmpty()) {
+            return;
+        }
+        LocalDate vencimento = datas.get().vencimento();
+
+        Fatura aberta = faturaAbertaPerto(contaId, vencimento);
+        if (aberta == null) {
+            aberta = new Fatura(contaRepository.getReferenceById(contaId), vencimento);
+            log.info("Sync: fatura aberta prevista, vence em {}", vencimento);
+        }
+        aberta.setDataVencimento(vencimento);
+        aberta.setDataFechamento(datas.get().fechamento());
+        faturaRepository.save(aberta);
+    }
+
+    /** A fatura aberta (sem id da Pluggy) que vence perto desta data, se existir. */
+    private Fatura faturaAbertaPerto(Long contaId, LocalDate vencimento) {
+        return faturaRepository.findByContaIdAndPluggyBillIdIsNullOrderByDataVencimentoAsc(contaId).stream()
+                .filter(f -> pertoDe(f.getDataVencimento(), vencimento))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** O banco às vezes muda o vencimento em alguns dias (fim de semana, feriado). */
+    private static boolean pertoDe(LocalDate uma, LocalDate outra) {
+        return uma != null && outra != null && Math.abs(ChronoUnit.DAYS.between(uma, outra)) <= 7;
     }
 
     // ------------------------------------------------------------------
@@ -184,6 +246,11 @@ public class SincronizacaoPersistencia {
                 .findByContaIdOrderByDataVencimentoDesc(contaId).stream()
                 .filter(fatura -> fatura.getPluggyBillId() != null)
                 .collect(Collectors.toMap(Fatura::getPluggyBillId, Function.identity()));
+
+        // As faturas abertas (previstas), para as compras que ainda não têm fatura no banco
+        List<Fatura> faturasAbertas = contaDeCartao
+                ? new ArrayList<>(faturaRepository.findByContaIdAndPluggyBillIdIsNullOrderByDataVencimentoAsc(contaId))
+                : new ArrayList<>();
 
         // As regras da legenda, carregadas uma vez só para a conta inteira
         List<Regra> regras = regraRepository.findByAtivaTrue();
@@ -221,7 +288,7 @@ public class SincronizacaoPersistencia {
             }
 
             atualizarDadosDoBanco(transacao, transacaoPluggy, conta, contaDeCartao,
-                    faturasPorIdPluggy, cartoesPorFinal, resumo);
+                    faturasPorIdPluggy, faturasAbertas, cartoesPorFinal, resumo);
 
             // Parcela nova de uma compra que você já editou? Ela herda as
             // suas edições (descrição, dono, categoria...), como as irmãs.
@@ -255,6 +322,7 @@ public class SincronizacaoPersistencia {
                                        Conta conta,
                                        boolean contaDeCartao,
                                        Map<String, Fatura> faturasPorIdPluggy,
+                                       List<Fatura> faturasAbertas,
                                        Map<String, Cartao> cartoesPorFinal,
                                        ResumoSincronizacao resumo) {
         transacao.setDataTransacao(transacaoPluggy.date());
@@ -270,6 +338,19 @@ public class SincronizacaoPersistencia {
         transacao.setContraparteNome(PluggyConversor.contraparte(transacaoPluggy));
 
         PluggyCreditCardMetadata dadosCartao = transacaoPluggy.creditCardMetadata();
+
+        // A fatura: a fechada que o banco informa (billId) ou, enquanto ela
+        // não fecha, a aberta prevista pela data da compra.
+        if (contaDeCartao) {
+            String billId = dadosCartao == null ? null : dadosCartao.billId();
+            Fatura fechada = billId == null ? null : faturasPorIdPluggy.get(billId);
+            // A data do LANÇAMENTO (e não a da compra): numa parcela, a compra é
+            // de meses atrás, mas o lançamento é deste ciclo da fatura.
+            LocalDate dataDoLancamento = PluggyConversor.data(transacaoPluggy.date());
+            transacao.setFatura(fechada != null ? fechada
+                    : faturaAbertaPara(dataDoLancamento, faturasAbertas));
+        }
+
         if (dadosCartao == null) {
             return;
         }
@@ -278,16 +359,32 @@ public class SincronizacaoPersistencia {
         transacao.setMcc(dadosCartao.payeeMCC());
         definirParcela(transacao, dadosCartao);
 
-        // Fatura: pelo billId. A fatura aberta ainda não existe, então fica vazia.
-        transacao.setFatura(dadosCartao.billId() == null ? null
-                : faturasPorIdPluggy.get(dadosCartao.billId()));
-
         // Cartão: pelo final. Se for um final novo, cria o cartão como PENDENTE.
         String finalCartao = PluggyConversor.ultimosDigitosCartao(dadosCartao);
         if (contaDeCartao && finalCartao != null) {
             transacao.setCartao(cartoesPorFinal.computeIfAbsent(finalCartao,
                     digitos -> buscarOuCriarCartao(conta, digitos, resumo)));
         }
+    }
+
+    /**
+     * A fatura aberta em que o lançamento cai (ver PrevisaoFatura). Se ele
+     * é depois do fechamento da última aberta, prevê a do mês seguinte.
+     * Sem faturas abertas, fica sem fatura até o banco fechar, como antes.
+     */
+    private Fatura faturaAbertaPara(LocalDate dataDoLancamento, List<Fatura> faturasAbertas) {
+        LocalDate hoje = LocalDate.now(FUSO_BRASIL);
+        PrevisaoFatura.Escolha escolha = PrevisaoFatura.escolher(dataDoLancamento, faturasAbertas, hoje);
+        if (escolha instanceof PrevisaoFatura.Escolha.PrecisaDaSeguinte) {
+            // Compra depois do fechamento da aberta (ex.: dia 3, e ela fechou dia 2):
+            // prevê a do mês seguinte, uma só (parcelas futuras já ficaram de fora)
+            Fatura seguinte = faturaRepository.save(
+                    PrevisaoFatura.seguinte(faturasAbertas.get(faturasAbertas.size() - 1)));
+            faturasAbertas.add(seguinte);
+            log.info("Sync: fatura seguinte prevista, vence em {}", seguinte.getDataVencimento());
+            escolha = PrevisaoFatura.escolher(dataDoLancamento, faturasAbertas, hoje);
+        }
+        return escolha instanceof PrevisaoFatura.Escolha.Esta esta ? esta.fatura() : null;
     }
 
     /** Só grava a parcela se for coerente (ex.: 2 de 4). O banco exige isso. */

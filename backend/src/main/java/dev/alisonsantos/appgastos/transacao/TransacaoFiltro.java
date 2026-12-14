@@ -1,5 +1,8 @@
 package dev.alisonsantos.appgastos.transacao;
 
+import dev.alisonsantos.appgastos.conta.TipoConta;
+
+import java.time.YearMonth;
 import java.time.LocalDate;
 
 /**
@@ -15,6 +18,8 @@ import java.time.LocalDate;
  * @param ate           até esta data, inclusive
  * @param texto         trecho da descrição do banco, do nome que você deu ou do estabelecimento
  * @param pessoaId      só as de uma pessoa (dona da compra ou com uma parte na divisão)
+ * @param tipoConta     só do cartão de crédito ou só da conta corrente (nunca misturados na tela)
+ * @param competencia   só as da fatura que vence neste mês (ex.: 2027-01 = compras de dezembro)
  */
 public record TransacaoFiltro(
         Long contaId,
@@ -25,6 +30,8 @@ public record TransacaoFiltro(
         LocalDate de,
         LocalDate ate,
         String texto,
-        Long pessoaId
+        Long pessoaId,
+        TipoConta tipoConta,
+        YearMonth competencia
 ) {
 }

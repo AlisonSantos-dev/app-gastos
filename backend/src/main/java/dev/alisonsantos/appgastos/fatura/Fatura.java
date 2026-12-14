@@ -78,6 +78,14 @@ public class Fatura {
         this.dataVencimento = dataVencimento;
     }
 
+    /**
+     * Aberta = ainda recebendo compras: o banco não fechou, então não tem o
+     * total oficial nem o id da Pluggy. É uma fatura PREVISTA pelo app.
+     */
+    public boolean isAberta() {
+        return pluggyBillId == null && status == StatusFatura.ABERTA;
+    }
+
     @PrePersist
     protected void aoCriar() {
         Instant agora = Instant.now();

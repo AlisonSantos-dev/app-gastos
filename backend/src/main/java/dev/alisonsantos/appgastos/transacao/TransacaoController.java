@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.transacao;
 
+import dev.alisonsantos.appgastos.comum.Competencia;
+import dev.alisonsantos.appgastos.conta.TipoConta;
 import dev.alisonsantos.appgastos.comum.PaginaResponse;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,10 +42,13 @@ public class TransacaoController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
             @RequestParam(required = false) String texto,
             @RequestParam(required = false) Long pessoaId,
+            @RequestParam(required = false) TipoConta tipoConta,
+            @RequestParam(required = false) String competencia,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "50") int tamanho) {
 
-        TransacaoFiltro filtro = new TransacaoFiltro(contaId, cartao, faturaId, tipo, somenteGastos, de, ate, texto, pessoaId);
+        TransacaoFiltro filtro = new TransacaoFiltro(contaId, cartao, faturaId, tipo, somenteGastos, de, ate, texto, pessoaId,
+                tipoConta, competencia == null || competencia.isBlank() ? null : Competencia.ler(competencia));
         return consultaService.buscar(filtro, pagina, tamanho);
     }
 }

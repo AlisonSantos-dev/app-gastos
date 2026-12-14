@@ -22,6 +22,7 @@ public record TransacaoResponse(
         String descricaoBanco,
         String origemDescricao,
         BigDecimal valor,
+        String movimento,
         String status,
         String tipoLancamento,
         boolean contaNosGastos,
@@ -37,6 +38,7 @@ public record TransacaoResponse(
         String cartao,
         String parcela,
         LocalDate faturaVencimento,
+        boolean faturaAberta,
         String categoriaPluggy,
         String estabelecimento,
         String observacao
@@ -57,6 +59,7 @@ public record TransacaoResponse(
                 t.getDescricaoBanco(),
                 t.getOrigemDescricao().name(),
                 t.getValor(),
+                t.getTipoMovimento().name(),
                 t.getStatus().name(),
                 t.getTipoLancamento().name(),
                 t.isContaNosGastos(),
@@ -75,6 +78,7 @@ public record TransacaoResponse(
                 t.getCartao() == null ? null : t.getCartao().getUltimosDigitos(),
                 parcela,
                 t.getFatura() == null ? null : t.getFatura().getDataVencimento(),
+                t.getFatura() != null && t.getFatura().isAberta(),
                 t.getCategoriaPluggy(),
                 t.getMerchantNome(),
                 t.getObservacao());
