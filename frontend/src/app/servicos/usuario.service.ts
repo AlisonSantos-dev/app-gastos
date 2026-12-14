@@ -1,0 +1,42 @@
+/*
+ * SERVIÇO DE USUÁRIOS (os logins do app): espelha o UsuarioController.
+ *
+ *   GET    /api/usuarios
+ *   POST   /api/usuarios                 criar um login
+ *   DELETE /api/usuarios/{id}            desativar (você não consegue desativar a si mesmo)
+ *   POST   /api/usuarios/{id}/reativar
+ *   POST   /api/usuarios/{id}/senha      definir uma senha nova
+ */
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+import { API_URL } from '../core/api';
+import { Usuario } from '../core/auth/auth.models';
+import { PedidoUsuario } from '../shared/modelos';
+
+@Injectable({ providedIn: 'root' })
+export class UsuarioService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${API_URL}/usuarios`;
+
+  listar(): Observable<Usuario[]> {
+    return this.http.get<Usuario[]>(this.url);
+  }
+
+  criar(pedido: PedidoUsuario): Observable<Usuario> {
+    return this.http.post<Usuario>(this.url, pedido);
+  }
+
+  desativar(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
+
+  reativar(id: number): Observable<void> {
+    return this.http.post<void>(`${this.url}/${id}/reativar`, null);
+  }
+
+  redefinirSenha(id: number, novaSenha: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/${id}/senha`, { novaSenha });
+  }
+}

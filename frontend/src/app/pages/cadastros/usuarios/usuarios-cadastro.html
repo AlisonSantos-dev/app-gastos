@@ -1,0 +1,105 @@
+<div class="barra-cadastro">
+  <button type="button" class="botao primario" (click)="abrirCriacao()">+ Novo login</button>
+</div>
+
+@if (mensagem()) {
+  <p class="mensagem-ok">{{ mensagem() }}</p>
+}
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+
+<!-- ===================== novo login ===================== -->
+@if (criando()) {
+  <form class="formulario-cadastro" (ngSubmit)="criar()" autocomplete="off">
+    <h2>Novo login</h2>
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" [(ngModel)]="form.email" maxlength="150" autocomplete="off" />
+      </div>
+      <div class="campo">
+        <label for="senha">Senha inicial</label>
+        <!-- autocomplete="new-password": o navegador não preenche com a SUA senha salva -->
+        <input id="senha" name="senha" type="password" [(ngModel)]="form.senha" autocomplete="new-password" />
+        <small class="suave-texto">8+ caracteres, com letras e números. Combine com a pessoa e peça para ela trocar depois.</small>
+      </div>
+      <div class="campo">
+        <label for="perfil">Perfil</label>
+        <select id="perfil" name="perfil" [(ngModel)]="form.perfil">
+          <option value="MEMBRO">Membro (vê só o dele)</option>
+          <option value="ADMIN">Administrador (vê tudo)</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="pessoa">Pessoa</label>
+        <select id="pessoa" name="pessoa" [(ngModel)]="form.pessoaId">
+          <option [ngValue]="null">—</option>
+          @for (p of pessoas(); track p.id) {
+            <option [ngValue]="p.id">{{ p.nome }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="botoes">
+      <button type="submit" class="botao primario" [disabled]="salvando()">Criar login</button>
+      <button type="button" class="botao discreto" (click)="fechar()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<!-- ===================== nova senha ===================== -->
+@if (trocandoSenhaDe(); as u) {
+  <form class="formulario-cadastro" (ngSubmit)="salvarSenha()" autocomplete="off">
+    <h2>Nova senha para {{ u.email }}</h2>
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="nova">Nova senha</label>
+        <input id="nova" name="nova" type="password" [(ngModel)]="novaSenha" autocomplete="new-password" />
+        <small class="suave-texto">8+ caracteres, com letras e números.</small>
+      </div>
+    </div>
+    <div class="botoes">
+      <button type="submit" class="botao primario" [disabled]="salvando()">Salvar senha</button>
+      <button type="button" class="botao discreto" (click)="fechar()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<div class="tabela-cartao">
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th>E-mail</th>
+        <th>Perfil</th>
+        <th>Pessoa</th>
+        <th>Último acesso</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (u of usuarios(); track u.id) {
+        <tr [class.inativa]="!u.ativo">
+          <td>
+            <strong>{{ u.email }}</strong>
+            @if (u.id === meuId()) { <span class="etiqueta">você</span> }
+            @if (!u.ativo) { <span class="etiqueta">desativado</span> }
+          </td>
+          <td>{{ u.perfil === 'ADMIN' ? 'Administrador' : 'Membro' }}</td>
+          <td>{{ u.pessoa ?? '—' }}</td>
+          <td>{{ u.ultimoAcesso ? (u.ultimoAcesso | date: 'dd/MM/yyyy HH:mm') : 'nunca entrou' }}</td>
+          <td class="acoes">
+            <button type="button" class="botao discreto pequeno" (click)="abrirSenha(u)">Nova senha</button>
+            @if (u.id !== meuId()) {
+              @if (u.ativo) {
+                <button type="button" class="botao discreto pequeno" (click)="desativar(u)">Desativar</button>
+              } @else {
+                <button type="button" class="botao discreto pequeno" (click)="reativar(u)">Reativar</button>
+              }
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

@@ -4,6 +4,7 @@
  *   /cadastros/pessoas   -> PessoasCadastro
  *   /cadastros/cartoes   -> CartoesCadastro
  *   /cadastros/regras    -> RegrasCadastro
+ *   /cadastros/contas-fixas, /divisoes, /usuarios (Etapa 27)
  *
  * Novidade: ROTAS ANINHADAS. Esta tela tem o seu próprio <router-outlet />,
  * e o Angular coloca ali a aba escolhida (veja "children" no app.routes.ts).
@@ -22,6 +23,9 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
       <a routerLink="pessoas" routerLinkActive="ativa">👥 Pessoas</a>
       <a routerLink="cartoes" routerLinkActive="ativa">💳 Cartões e contas</a>
       <a routerLink="regras" routerLinkActive="ativa">🏷️ Regras</a>
+      <a routerLink="contas-fixas" routerLinkActive="ativa">🧾 Contas fixas</a>
+      <a routerLink="divisoes" routerLinkActive="ativa">➗ Divisões</a>
+      <a routerLink="usuarios" routerLinkActive="ativa">🔑 Usuários</a>
     </nav>
 
     <!-- aqui entra a aba escolhida -->

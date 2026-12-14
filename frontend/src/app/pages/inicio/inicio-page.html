@@ -15,7 +15,37 @@
         {{ f.status === 'PUBLICADO' ? 'Publicado' : 'Prévia' }}
       </span>
     }
+
+    <button type="button" class="botao discreto sincronizar" (click)="sincronizar()" [disabled]="sincronizando()">
+      <!-- a classe "girando" faz o ícone rodar enquanto sincroniza -->
+      <span [class.girando]="sincronizando()" aria-hidden="true">🔄</span>
+      {{ sincronizando() ? 'Sincronizando...' : 'Sincronizar agora' }}
+    </button>
   </div>
+
+  <!-- Resultado da sincronização -->
+  @if (sincronizando()) {
+    <p class="aviso-sync">Buscando novidades nos bancos. Pode levar até 1 minuto...</p>
+  }
+  @if (resultadoSync(); as r) {
+    <p class="aviso-sync ok">
+      ✅ Sincronizado: {{ r.transacoesNovas }} {{ r.transacoesNovas === 1 ? 'compra nova' : 'compras novas' }}
+      @if (r.faturasNovas || r.faturasAtualizadas) {
+        · {{ r.faturasNovas + r.faturasAtualizadas }} {{ (r.faturasNovas + r.faturasAtualizadas) === 1 ? 'fatura' : 'faturas' }}
+      }
+      <button type="button" class="fechar-aviso" (click)="resultadoSync.set(null)" aria-label="Fechar">✕</button>
+    </p>
+    @if (r.erros.length > 0) {
+      <ul class="erros-sync">
+        @for (e of r.erros; track $index) {
+          <li>⚠️ {{ e }}</li>
+        }
+      </ul>
+    }
+  }
+  @if (erroSync()) {
+    <p class="aviso-erro">{{ erroSync() }}</p>
+  }
 
   <!-- Aviso da caixa -->
   @if (caixa(); as c) {

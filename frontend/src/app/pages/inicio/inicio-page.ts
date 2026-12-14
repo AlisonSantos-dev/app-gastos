@@ -2,6 +2,7 @@
  * TELA INICIAL: o painel do mês.
  *
  * Para o ADMIN, mostra:
+ *   - o botão "Sincronizar agora" (busca as compras novas na Pluggy),
  *   - quantas compras estão esperando na caixa (com atalho para lá),
  *   - quanto cada pessoa deve no mês escolhido,
  *   - se as faturas batem com o banco,
@@ -11,15 +12,17 @@
  */
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { CaixaService } from '../../servicos/caixa.service';
 import { FechamentoService } from '../../servicos/fechamento.service';
+import { SincronizacaoService } from '../../servicos/sincronizacao.service';
 import { CartaoResumo } from '../../shared/componentes/cartao-resumo/cartao-resumo';
 import { SeletorMes } from '../../shared/componentes/seletor-mes/seletor-mes';
 import { competenciaAtual } from '../../shared/competencia';
-import { Fechamento, ResumoCaixa, TotalPessoa } from '../../shared/modelos';
+import { Fechamento, ResumoCaixa, ResumoSync, TotalPessoa } from '../../shared/modelos';
 
 @Component({
   selector: 'app-inicio-page',
@@ -31,6 +34,7 @@ export class InicioPage {
   protected readonly auth = inject(AuthService);
   private readonly fechamentoService = inject(FechamentoService);
   private readonly caixaService = inject(CaixaService);
+  private readonly sincronizacaoService = inject(SincronizacaoService);
 
   // ---------- estado da tela ----------
   readonly competencia = signal(competenciaAtual());
@@ -38,6 +42,11 @@ export class InicioPage {
   readonly caixa = signal<ResumoCaixa | null>(null);
   readonly carregando = signal(false);
   readonly erro = signal<string | null>(null);
+
+  // ---------- sincronização ----------
+  readonly sincronizando = signal(false);
+  readonly resultadoSync = signal<ResumoSync | null>(null);
+  readonly erroSync = signal<string | null>(null);
 
   // ---------- valores calculados ----------
   /** As pessoas com valor no mês, da maior para a menor */
@@ -84,6 +93,31 @@ export class InicioPage {
     this.caixaService.resumo().subscribe({
       next: (resposta) => this.caixa.set(resposta),
       error: () => this.caixa.set(null),
+    });
+  }
+
+  /**
+   * "Sincronizar agora": busca as novidades na Pluggy e, no fim,
+   * recarrega o painel (os totais e a caixa podem ter mudado).
+   */
+  sincronizar(): void {
+    this.sincronizando.set(true);
+    this.resultadoSync.set(null);
+    this.erroSync.set(null);
+    this.sincronizacaoService.sincronizar().subscribe({
+      next: (resumo) => {
+        this.sincronizando.set(false);
+        this.resultadoSync.set(resumo);
+        this.carregar();
+      },
+      error: (falha: HttpErrorResponse) => {
+        this.sincronizando.set(false);
+        this.erroSync.set(
+          falha.status === 409
+            ? 'Já tem uma sincronização rodando. Espere um pouco e tente de novo.'
+            : (falha.error?.mensagem ?? 'A sincronização falhou. Tente de novo em alguns minutos.'),
+        );
+      },
     });
   }
 

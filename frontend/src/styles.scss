@@ -341,3 +341,37 @@ h3 {
   padding: 4px;
   cursor: pointer;
 }
+
+/* ---------- Etapa 27 ---------- */
+
+.linha-parte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 360px;
+  min-height: 40px;
+
+  .caixinha {
+    margin-bottom: 0;
+  }
+
+  input[type='number'] {
+    width: 100px;
+    text-align: right;
+  }
+}
+
+.ok-texto {
+  color: var(--sucesso);
+}
+
+.falta-texto {
+  color: var(--alerta);
+}
+
+.tabela code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
