@@ -210,3 +210,101 @@
     }
   }
 }
+
+/* Explicação no topo (como na Caixa) */
+.explicacao {
+  margin: 4px 0 16px;
+  max-width: 900px;
+  line-height: 1.5;
+}
+
+.barra-mes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.todos-meses {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto-suave);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* As faturas do mês, lado a lado */
+.faturas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.fatura {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  min-width: 220px;
+  /* é um botão: tira o visual padrão e mantém o do cartão */
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--primaria);
+  }
+
+  &.escolhida {
+    border-color: var(--primaria);
+    box-shadow: 0 0 0 1px var(--primaria);
+  }
+
+  .nome {
+    font-weight: 600;
+  }
+
+  &.aberta {
+    border-color: var(--alerta);
+  }
+}
+
+.selo-aberta {
+  display: inline-block;
+  align-self: flex-start;
+  border: 1px solid var(--alerta);
+  color: var(--alerta);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.pendente {
+  color: var(--alerta);
+}
+
+/* Conta corrente (usa este mesmo SCSS) */
+.resumo-extrato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 20px;
+  margin: 0 0 10px;
+}
+
+.entrada {
+  color: var(--sucesso, #34d399);
+}
+
+.saida {
+  color: var(--erro);
+}
+
+.linha.extrato {
+  cursor: default;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+}

@@ -92,6 +92,17 @@ public class TransacaoConsultaService {
                         cb.like(cb.lower(root.<String>get("descricao")), trecho, '\\'),
                         cb.like(cb.lower(root.<String>get("merchantNome")), trecho, '\\')));
             }
+            if (filtro.tipoConta() != null) {
+                condicoes.add(cb.equal(root.get("conta").get("tipo"), filtro.tipoConta()));
+            }
+            if (filtro.competencia() != null) {
+                // O mês da FATURA (vencimento), e não o da compra: a compra de
+                // dezembro está na fatura que vence em janeiro
+                condicoes.add(cb.greaterThanOrEqualTo(root.get("fatura").<LocalDate>get("dataVencimento"),
+                        filtro.competencia().atDay(1)));
+                condicoes.add(cb.lessThan(root.get("fatura").<LocalDate>get("dataVencimento"),
+                        filtro.competencia().plusMonths(1).atDay(1)));
+            }
             if (filtro.pessoaId() != null) {
                 // Dona da compra OU com uma parte na divisão.
                 // A divisão fica em outra tabela (rateio): o "exists" é um

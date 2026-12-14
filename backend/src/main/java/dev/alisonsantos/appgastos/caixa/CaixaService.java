@@ -1,5 +1,6 @@
 package dev.alisonsantos.appgastos.caixa;
 
+import dev.alisonsantos.appgastos.conta.TipoConta;
 import dev.alisonsantos.appgastos.comum.PaginaResponse;
 import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.comum.RegraNegocioException;
@@ -144,7 +145,10 @@ public class CaixaService {
      */
     private Specification<Transacao> pendentes(MotivoPendencia motivo) {
         return (root, query, cb) -> {
+            // Só compras do CARTÃO DE CRÉDITO: a conta corrente não entra no
+            // fechamento, então não precisa de dono.
             Predicate gastoNaoRevisado = cb.and(
+                    cb.equal(root.get("conta").get("tipo"), TipoConta.CARTAO_CREDITO),
                     cb.isTrue(root.<Boolean>get("contaNosGastos")),
                     cb.isFalse(root.<Boolean>get("revisada")));
 

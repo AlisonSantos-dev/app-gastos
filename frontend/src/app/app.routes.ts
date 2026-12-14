@@ -7,7 +7,8 @@
  *   /definir-senha -> a tela do link do e-mail: cria a senha (aberta)
  *   /inicio        -> tela inicial (só logado)
  *   /caixa         -> caixa de entrada (só ADMIN)
- *   /transacoes    -> lista e edição das transações (só ADMIN)
+ *   /transacoes    -> "Cartão de crédito": as compras pelo mês da fatura (só ADMIN)
+ *   /conta-corrente -> o extrato da conta corrente, só consulta (só ADMIN)
  *   /fechamento    -> a conta de cada pessoa no mês (só ADMIN)
  *   /recebimentos  -> quem pagou e quem deve (só ADMIN)
  *   /cadastros/... -> pessoas, cartões, regras, contas fixas, divisões e usuários (só ADMIN)
@@ -67,8 +68,14 @@ export const routes: Routes = [
       {
         path: 'transacoes',
         canActivate: [adminGuard],
-        title: 'Transações · App Gastos',
+        title: 'Cartão de crédito · App Gastos',
         loadComponent: () => import('./pages/transacoes/transacoes-page').then((m) => m.TransacoesPage),
+      },
+      {
+        path: 'conta-corrente',
+        canActivate: [adminGuard],
+        title: 'Conta corrente · App Gastos',
+        loadComponent: () => import('./pages/conta-corrente/conta-corrente-page').then((m) => m.ContaCorrentePage),
       },
       {
         path: 'fechamento',

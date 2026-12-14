@@ -94,6 +94,8 @@ export interface ConferenciaFatura {
   somaApp: number;
   diferenca: number;
   bate: boolean;
+  aberta: boolean;            // ainda não fechou: sem total do banco, compras chegando
+  fechamento: string | null;  // quando ela fecha (ou fechou)
 }
 
 /** Alerta */
@@ -133,6 +135,7 @@ export interface Transacao {
   descricaoBanco: string;          // como veio do banco
   origemDescricao: string;         // BANCO, REGRA ou MANUAL
   valor: number;
+  movimento: 'DEBITO' | 'CREDITO'; // saída ou entrada (na conta corrente)
   status: string;
   tipoLancamento: string;          // COMPRA, ESTORNO, TARIFA, PAGAMENTO_FATURA...
   contaNosGastos: boolean;
@@ -148,6 +151,7 @@ export interface Transacao {
   cartao: string | null;
   parcela: string | null;
   faturaVencimento: string | null;
+  faturaAberta: boolean;           // a fatura ainda não fechou (prevista)
   categoriaPluggy: string | null;
   estabelecimento: string | null;
   observacao: string | null;
@@ -161,6 +165,9 @@ export interface FiltroTransacoes {
   cartao?: string;    // últimos 4 dígitos
   somenteGastos?: boolean;
   pessoaId?: number | null; // dona da compra ou com uma parte na divisão
+  contaId?: number | null;  // só de um cartão (a conta: Nubank, Santander...)
+  tipoConta?: 'CARTAO_CREDITO' | 'CORRENTE'; // nunca os dois misturados
+  competencia?: string;     // "2027-01": o mês da FATURA (vencimento), não o da compra
 }
 
 /**

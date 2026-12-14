@@ -17,6 +17,8 @@ public record Alerta(Tipo tipo, String mensagem, boolean bloqueante) {
         /** A soma das compras de uma fatura não bate com o total do banco. */
         FATURA_NAO_BATE,
         /** O cartão ainda não tem a fatura que vence no mês (ela não fechou). */
-        FATURA_AUSENTE
+        FATURA_AUSENTE,
+        /** A fatura ainda está aberta: as compras continuam chegando. */
+        FATURA_ABERTA
     }
 }

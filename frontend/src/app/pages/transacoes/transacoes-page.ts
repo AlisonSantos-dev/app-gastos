@@ -1,6 +1,15 @@
 /*
- * TELA DE TRANSAÇÕES: a lista de todos os lançamentos, com filtros,
- * e o editor que abre do lado quando você clica numa compra.
+ * TELA "CARTÃO DE CRÉDITO" (rota /transacoes): as compras do cartão, pelo
+ * MÊS DA FATURA, com filtros, e o editor que abre do lado quando você clica.
+ *
+ * O mês aqui é o da FATURA (o vencimento), como no Fechamento: as compras
+ * de dezembro aparecem em JANEIRO, porque é a fatura que vence em janeiro.
+ * Enquanto a fatura não fecha, ela é uma fatura "aberta" (prevista): as
+ * compras vão entrando a cada sincronização, e você já define o dono.
+ *
+ * A conta corrente (Pix, boletos, transferências) NÃO aparece aqui: ela tem
+ * a tela própria, "Conta corrente".
+ *
  *
  * Ela é o "pai" do EditorTransacao:
  *   - entrega a transação escolhida e a lista de pessoas (inputs),
@@ -9,32 +18,53 @@
  * Dá para chegar aqui já filtrado, pela URL: /transacoes?texto=UBER
  * (a Caixa usa isso no botão "Editar").
  */
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
+import { CartaoService } from '../../servicos/cartao.service';
+import { FechamentoService } from '../../servicos/fechamento.service';
 import { PessoaService } from '../../servicos/pessoa.service';
+import { SeletorMes } from '../../shared/componentes/seletor-mes/seletor-mes';
+import { competenciaAtual, deslocar, rotulo } from '../../shared/competencia';
 import { TransacaoService } from '../../servicos/transacao.service';
-import { FiltroTransacoes, Pessoa, Transacao } from '../../shared/modelos';
+import { Conta, ConferenciaFatura, FiltroTransacoes, Pessoa, Transacao } from '../../shared/modelos';
 import { AvisoAlteracao, EditorTransacao } from './editor-transacao/editor-transacao';
 
 const TAMANHO_PAGINA = 50;
 
 @Component({
   selector: 'app-transacoes-page',
-  imports: [FormsModule, CurrencyPipe, DatePipe, EditorTransacao],
+  imports: [FormsModule, CurrencyPipe, DatePipe, EditorTransacao, SeletorMes],
   templateUrl: './transacoes-page.html',
   styleUrl: './transacoes-page.scss',
 })
 export class TransacoesPage {
   private readonly transacaoService = inject(TransacaoService);
   private readonly pessoaService = inject(PessoaService);
+  private readonly fechamentoService = inject(FechamentoService);
+  private readonly cartaoService = inject(CartaoService);
 
   /** Vem da URL: /transacoes?texto=... */
   readonly texto = input<string>();
 
+  // ---------- o mês da fatura ----------
+  /**
+   * Começa no mês que vem: a fatura que vence no mês que vem é a que está
+   * recebendo as compras de agora (ex.: em dezembro, a de janeiro).
+   */
+  readonly competencia = signal(deslocar(competenciaAtual(), 1));
+  /** "Todos os meses": busca sem o mês (a Caixa usa, no botão "Editar") */
+  readonly todosOsMeses = signal(false);
+  /** As faturas do mês (aberta ou fechada, e quanto soma) */
+  readonly faturas = signal<ConferenciaFatura[]>([]);
+  readonly rotulo = rotulo;
+
   // ---------- filtros (ligados aos campos com [(ngModel)]) ----------
-  filtro: FiltroTransacoes = { texto: '', de: '', ate: '', cartao: '', somenteGastos: true, pessoaId: null };
+  filtro: FiltroTransacoes = { texto: '', cartao: '', somenteGastos: true, pessoaId: null, contaId: null };
+
+  /** Os cartões (as contas de cartão: Nubank, Santander...) para o filtro */
+  readonly contasCartao = signal<Conta[]>([]);
 
   // ---------- estado ----------
   readonly itens = signal<Transacao[]>([]);
@@ -50,21 +80,57 @@ export class TransacoesPage {
 
   constructor() {
     this.pessoaService.listar().subscribe({ next: (lista) => this.pessoas.set(lista) });
+    this.cartaoService.listarContas().subscribe({
+      next: (lista) => this.contasCartao.set(lista.filter((c) => c.tipo === 'CARTAO_CREDITO' && c.ativa)),
+    });
 
-    // Quando a URL traz ?texto=..., usa como filtro e busca.
-    // (o effect roda uma vez no começo e de novo se o texto da URL mudar)
+    // Quando a URL traz ?texto=..., procura em TODOS os meses (veio da Caixa).
     effect(() => {
-      this.filtro.texto = this.texto() ?? '';
-      this.buscar();
+      const texto = this.texto() ?? '';
+      untracked(() => {
+        this.filtro.texto = texto;
+        if (texto) this.todosOsMeses.set(true);
+      });
+    });
+
+    // Quando o mês (ou o "todos os meses") muda, busca de novo
+    effect(() => {
+      this.competencia();
+      this.todosOsMeses();
+      untracked(() => {
+        this.buscar();
+        this.carregarFaturas();
+      });
     });
   }
 
   // ======================================================= busca
 
+  /** O filtro de verdade: o da tela + só cartão + o mês da fatura */
+  private filtroCompleto(): FiltroTransacoes {
+    return {
+      ...this.filtro,
+      tipoConta: 'CARTAO_CREDITO',
+      competencia: this.todosOsMeses() ? undefined : this.competencia(),
+    };
+  }
+
+  /** As faturas do mês, do Fechamento (a mesma conferência do Início) */
+  carregarFaturas(): void {
+    if (this.todosOsMeses()) {
+      this.faturas.set([]);
+      return;
+    }
+    this.fechamentoService.consultar(this.competencia()).subscribe({
+      next: (f) => this.faturas.set(f.conferencia),
+      error: () => this.faturas.set([]),
+    });
+  }
+
   buscar(): void {
     this.carregando.set(true);
     this.erro.set(null);
-    this.transacaoService.listar(this.filtro, 0, TAMANHO_PAGINA).subscribe({
+    this.transacaoService.listar(this.filtroCompleto(), 0, TAMANHO_PAGINA).subscribe({
       next: (pagina) => {
         this.itens.set(pagina.conteudo);
         this.totalElementos.set(pagina.totalElementos);
@@ -81,7 +147,7 @@ export class TransacoesPage {
   carregarMais(): void {
     const proxima = this.pagina() + 1;
     this.carregando.set(true);
-    this.transacaoService.listar(this.filtro, proxima, TAMANHO_PAGINA).subscribe({
+    this.transacaoService.listar(this.filtroCompleto(), proxima, TAMANHO_PAGINA).subscribe({
       next: (pagina) => {
         this.itens.update((atuais) => [...atuais, ...pagina.conteudo]);
         this.pagina.set(proxima);
@@ -92,8 +158,26 @@ export class TransacoesPage {
   }
 
   limparFiltros(): void {
-    this.filtro = { texto: '', de: '', ate: '', cartao: '', somenteGastos: true, pessoaId: null };
+    this.filtro = { texto: '', cartao: '', somenteGastos: true, pessoaId: null, contaId: null };
+    this.todosOsMeses.set(false);
     this.buscar();
+  }
+
+  /**
+   * Clicar no cartãozinho da fatura filtra a lista por aquele cartão
+   * (clicar de novo tira o filtro). A fatura traz o NOME da conta.
+   */
+  filtrarPorFatura(f: ConferenciaFatura): void {
+    const conta = this.contasCartao().find((c) => c.nome === f.cartao);
+    if (!conta) return;
+    this.filtro.contaId = this.filtro.contaId === conta.id ? null : conta.id;
+    this.buscar();
+  }
+
+  /** O cartãozinho está "escolhido" (é o cartão do filtro)? */
+  faturaEscolhida(f: ConferenciaFatura): boolean {
+    const conta = this.contasCartao().find((c) => c.nome === f.cartao);
+    return !!conta && this.filtro.contaId === conta.id;
   }
 
   // ======================================================= editor

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -41,6 +42,7 @@ public class FechamentoService {
     private static final Logger log = LoggerFactory.getLogger(FechamentoService.class);
     private static final ZoneId FUSO_BRASIL = ZoneId.of("America/Sao_Paulo");
     private static final BigDecimal TOLERANCIA = new BigDecimal("1.00");
+    private static final DateTimeFormatter DIA_MES = DateTimeFormatter.ofPattern("dd/MM");
 
     private final FechamentoRepository repository;
     private final ContaFixaMesRepository contaFixaMesRepository;
@@ -135,7 +137,10 @@ public class FechamentoService {
         Instant fim = fimData.atStartOfDay(FUSO_BRASIL).toInstant();
 
         List<Transacao> compras = repository.comprasDasFaturas(inicioData, fimData);
-        List<Transacao> contaCorrente = repository.gastosDaContaCorrente(inicio, fim);
+        // A conta corrente NÃO entra no fechamento: o mês é o crédito (pelas
+        // faturas) + as contas fixas. A conta corrente só ajuda a achar os
+        // pagamentos das contas fixas e os Pix recebidos.
+        List<Transacao> contaCorrente = List.of();
         List<ContaFixaMes> contasFixas = contaFixaMesRepository.findByCompetencia(inicioData);
         List<Fatura> faturas = repository.faturasDoMes(inicioData, fimData);
 
@@ -155,7 +160,7 @@ public class FechamentoService {
                     BigDecimal diferenca = f.getTotalOficial() == null ? null : f.getTotalOficial().subtract(soma);
                     boolean bate = diferenca != null && diferenca.abs().compareTo(TOLERANCIA) <= 0;
                     return new ConferenciaFatura(f.getId(), f.getConta().getNome(), f.getDataVencimento(),
-                            f.getTotalOficial(), soma, diferenca, bate);
+                            f.getTotalOficial(), soma, diferenca, bate, f.isAberta(), f.getDataFechamento());
                 })
                 .sorted(Comparator.comparing(ConferenciaFatura::vencimento))
                 .toList();
@@ -187,8 +192,16 @@ public class FechamentoService {
                     + " conta(s) fixa(s) ainda não paga(s): entram com o valor previsto", false));
         }
 
-        conferencia.stream().filter(c -> !c.bate()).forEach(c -> alertas.add(new Alerta(Alerta.Tipo.FATURA_NAO_BATE,
+        conferencia.stream().filter(c -> !c.aberta() && !c.bate()).forEach(c -> alertas.add(new Alerta(
+                Alerta.Tipo.FATURA_NAO_BATE,
                 "A fatura " + c.cartao() + " de " + c.vencimento() + " não bate: diferença de R$ " + c.diferenca(), true)));
+
+        conferencia.stream().filter(ConferenciaFatura::aberta).forEach(c -> alertas.add(new Alerta(
+                Alerta.Tipo.FATURA_ABERTA,
+                "A fatura " + c.cartao() + " ainda está aberta" + (c.fechamento() == null ? ""
+                        : " (fecha em " + c.fechamento().format(DIA_MES) + ")")
+                        + ": as compras continuam chegando. Vá resolvendo na caixa e publique depois que ela fechar.",
+                true)));
 
         Set<Long> contasComFatura = faturas.stream().map(f -> f.getConta().getId()).collect(Collectors.toSet());
         contaRepository.findAll().stream()

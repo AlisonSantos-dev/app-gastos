@@ -21,7 +21,8 @@ interface ItemMenu {
 const MENU_ADMIN: ItemMenu[] = [
   { rotulo: 'Início', icone: '🏠', rota: '/inicio', pronto: true },
   { rotulo: 'Caixa', icone: '📥', rota: '/caixa', pronto: true },
-  { rotulo: 'Transações', icone: '💳', rota: '/transacoes', pronto: true },
+  { rotulo: 'Cartão de crédito', icone: '💳', rota: '/transacoes', pronto: true },
+  { rotulo: 'Conta corrente', icone: '🏦', rota: '/conta-corrente', pronto: true },
   { rotulo: 'Fechamento', icone: '📊', rota: '/fechamento', pronto: true },
   { rotulo: 'Recebimentos', icone: '💰', rota: '/recebimentos', pronto: true },
   { rotulo: 'Contestações', icone: '🗣️', rota: '/contestacoes', pronto: true },

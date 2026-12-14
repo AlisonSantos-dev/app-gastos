@@ -65,7 +65,7 @@ export class ContestacoesPage {
         this.processando.set(null);
         this.mensagem.set(
           aceita
-            ? `Aceita. Agora corrija o dono de "${c.descricao}" em Transações, reabra ${rotulo(c.competencia)} e publique de novo.`
+            ? `Aceita. Agora corrija o dono de "${c.descricao}" em Cartão de crédito, reabra ${rotulo(c.competencia)} e publique de novo.`
             : 'Recusada. A pessoa vai ver a sua resposta.',
         );
         this.carregar(this.status());

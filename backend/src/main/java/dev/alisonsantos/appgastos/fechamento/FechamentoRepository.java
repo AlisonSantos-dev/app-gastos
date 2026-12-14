@@ -39,8 +39,8 @@ public interface FechamentoRepository extends JpaRepository<Fechamento, Long> {
 
     /**
      * Os gastos da conta corrente no mês, MENOS os pagamentos de contas
-     * fixas: esses entram pela conta fixa (com o rateio dela), e não podem
-     * ser somados duas vezes.
+     * fixas. NÃO É MAIS USADO no fechamento (desde a Etapa 31, o mês é só o
+     * crédito + as contas fixas); fica aqui para consultas futuras.
      */
     @Query("""
             SELECT t FROM Transacao t
