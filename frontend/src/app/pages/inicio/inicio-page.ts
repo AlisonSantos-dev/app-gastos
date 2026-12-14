@@ -8,7 +8,10 @@
  *   - se as faturas batem com o banco,
  *   - os alertas do fechamento.
  *
- * Para o MEMBRO, por enquanto, só a saudação (a área dele chega na Etapa 27).
+ * Para o ADMIN, também avisa quando há contestações abertas.
+ *
+ * Para o MEMBRO, mostra o último mês fechado dele (quanto falta pagar)
+ * e o atalho para "Meus meses".
  */
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
@@ -16,13 +19,16 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { AreaMembroService } from '../../servicos/area-membro.service';
 import { CaixaService } from '../../servicos/caixa.service';
+import { ContestacaoService } from '../../servicos/contestacao.service';
 import { FechamentoService } from '../../servicos/fechamento.service';
 import { SincronizacaoService } from '../../servicos/sincronizacao.service';
 import { CartaoResumo } from '../../shared/componentes/cartao-resumo/cartao-resumo';
 import { SeletorMes } from '../../shared/componentes/seletor-mes/seletor-mes';
-import { competenciaAtual } from '../../shared/competencia';
-import { Fechamento, ResumoCaixa, ResumoSync, TotalPessoa } from '../../shared/modelos';
+import { competenciaAtual, rotulo } from '../../shared/competencia';
+import { TEXTO_SITUACAO, classeSituacao } from '../../shared/situacao';
+import { Fechamento, MesDoMembro, ResumoCaixa, ResumoSync, TotalPessoa } from '../../shared/modelos';
 
 @Component({
   selector: 'app-inicio-page',
@@ -35,6 +41,8 @@ export class InicioPage {
   private readonly fechamentoService = inject(FechamentoService);
   private readonly caixaService = inject(CaixaService);
   private readonly sincronizacaoService = inject(SincronizacaoService);
+  private readonly contestacaoService = inject(ContestacaoService);
+  private readonly areaMembro = inject(AreaMembroService);
 
   // ---------- estado da tela ----------
   readonly competencia = signal(competenciaAtual());
@@ -42,6 +50,14 @@ export class InicioPage {
   readonly caixa = signal<ResumoCaixa | null>(null);
   readonly carregando = signal(false);
   readonly erro = signal<string | null>(null);
+
+  // ---------- contestações abertas (admin) e último mês (membro) ----------
+  readonly contestacoesAbertas = signal(0);
+  readonly ultimoMes = signal<MesDoMembro | null>(null);
+  readonly semMeses = signal(false);
+  readonly rotulo = rotulo;
+  readonly textoSituacao = TEXTO_SITUACAO;
+  readonly classeSituacao = classeSituacao;
 
   // ---------- sincronização ----------
   readonly sincronizando = signal(false);
@@ -71,6 +87,18 @@ export class InicioPage {
         untracked(() => this.carregar());
       }
     });
+
+    if (this.auth.ehAdmin()) {
+      this.contestacaoService.listar('ABERTA').subscribe({ next: (l) => this.contestacoesAbertas.set(l.length) });
+    } else {
+      // Membro: o primeiro da lista é o mês mais recente
+      this.areaMembro.meses().subscribe({
+        next: (lista) => {
+          this.ultimoMes.set(lista[0] ?? null);
+          this.semMeses.set(lista.length === 0);
+        },
+      });
+    }
   }
 
   /** Busca o resumo do mês e o resumo da caixa */

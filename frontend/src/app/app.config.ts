@@ -2,11 +2,12 @@
  * O QUE O APP "LIGA" quando começa.
  * É o equivalente às suas classes @Configuration do Spring.
  */
-import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
@@ -28,5 +29,19 @@ export const appConfig: ApplicationConfig = {
 
     // Idioma padrão do app: português do Brasil
     { provide: LOCALE_ID, useValue: 'pt-BR' },
+
+    /*
+     * PWA (Etapa 27): o "service worker" é um ajudante que o navegador roda
+     * em segundo plano. Ele guarda os arquivos do app (HTML, JS, CSS, ícones)
+     * para o app abrir rápido e poder ser INSTALADO no celular e no PC.
+     *
+     * Só liga na versão de produção (ng build). No "ng serve" (isDevMode)
+     * ele fica desligado, para não atrapalhar o desenvolvimento com cache.
+     * Os DADOS (a API) não são guardados: sempre vêm atualizados do backend.
+     */
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
   ],
 };

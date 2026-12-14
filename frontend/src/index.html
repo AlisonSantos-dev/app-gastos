@@ -12,8 +12,16 @@
   <!-- Cor da barra do navegador no celular (combina com o tema escuro) -->
   <meta name="theme-color" content="#0f1115">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+  <!-- PWA: o "cartão de identidade" do app instalado (nome, ícones, cores) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- iPhone: ícone da tela inicial e modo tela cheia -->
+  <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="App Gastos">
 </head>
 <body>
   <app-root></app-root>
+  <noscript>O App Gastos precisa do JavaScript ligado no navegador.</noscript>
 </body>
 </html>
