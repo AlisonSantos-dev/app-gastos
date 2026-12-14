@@ -60,6 +60,9 @@ public class SegurancaConfig {
                 .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(regras -> regras
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        // "Esqueci minha senha" e o link do e-mail: quem usa ainda não tem login
+                        .requestMatchers(HttpMethod.POST, "/api/auth/esqueci-senha", "/api/auth/definir-senha").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/link-senha").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // A página de erro interna do Spring (senão um 404 viraria 401)
                         .requestMatchers("/error").permitAll()

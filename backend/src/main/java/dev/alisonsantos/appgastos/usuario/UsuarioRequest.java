@@ -12,7 +12,9 @@ import jakarta.validation.constraints.Size;
  *   { "email": "gabriella@exemplo.com", "senha": "senhaInicial123",
  *     "perfil": "MEMBRO", "pessoaId": 2 }
  *
- * A senha inicial é combinada com a pessoa, e ela troca no primeiro acesso.
+ * A senha é OPCIONAL (Etapa 29): sem senha, o login é criado travado
+ * (com uma senha aleatória que ninguém conhece), e você manda o convite
+ * por e-mail para a pessoa criar a dela.
  */
 public record UsuarioRequest(
 
@@ -21,7 +23,6 @@ public record UsuarioRequest(
         @Size(max = 150, message = "deve ter no máximo 150 caracteres")
         String email,
 
-        @NotBlank(message = "é obrigatória")
         String senha,
 
         @NotNull(message = "é obrigatório (ADMIN ou MEMBRO)")

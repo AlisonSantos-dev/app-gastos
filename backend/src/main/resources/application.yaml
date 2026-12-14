@@ -23,6 +23,25 @@ spring:
   flyway:
     enabled: true
 
+  # E-mail (convite e "esqueci minha senha"), por SMTP.
+  # Sem MAIL_HOST no .env, o app NÃO envia: só escreve o link no log
+  # (bom para desenvolver e para os testes).
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          # Não deixa o app travado se o servidor de e-mail não responder
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
   # Upload de arquivos (a planilha de gastos tem pouco mais de 1 MB;
   # o padrão do Spring é 1 MB, por isso o limite foi aumentado)
   servlet:
@@ -41,6 +60,11 @@ management:
   endpoint:
     health:
       show-details: always
+  health:
+    # Sem isso, o /actuator/health tentaria conectar no servidor de e-mail
+    # (e ficaria DOWN quando o e-mail não está configurado)
+    mail:
+      enabled: false
 
 # Integração com a Pluggy (Open Finance)
 pluggy:
@@ -68,6 +92,13 @@ app:
   # Para mais de uma origem, separe por vírgula no .env (CORS_ORIGENS).
   cors:
     origens: ${CORS_ORIGENS:http://localhost:4200}
+
+  # Endereço do frontend: é para ele que apontam os links dos e-mails
+  front-url: ${APP_URL:http://localhost:4200}
+
+  # Quem aparece como remetente dos e-mails (no Gmail, o próprio e-mail da conta)
+  email:
+    remetente: ${MAIL_REMETENTE:}
 
   # Sincronização automática com a Pluggy
   sync:

@@ -9,14 +9,14 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { ErroApi } from '../../core/auth/auth.models';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule], // para usar [formGroup] e formControlName no HTML
+  imports: [ReactiveFormsModule, RouterLink], // [formGroup]/formControlName e o link "Esqueci minha senha"
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
 })
@@ -28,10 +28,12 @@ export class LoginPage {
    * input() recebe valores de fora. Aqui, vêm da URL:
    *   /login?voltar=/caixa  -> voltar() === '/caixa'
    *   /login?expirou=1      -> expirou() === '1'
+   *   /login?senhaCriada=1  -> veio da tela "Criar senha"
    * (quem liga a URL aos inputs é o withComponentInputBinding() do app.config.ts)
    */
   readonly voltar = input<string>();
   readonly expirou = input<string>();
+  readonly senhaCriada = input<string>();
 
   // Estado da tela (signals: a tela se atualiza sozinha quando mudam)
   readonly carregando = signal(false);

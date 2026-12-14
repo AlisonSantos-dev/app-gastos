@@ -462,7 +462,7 @@ export interface PedidoDivisaoSalva {
 /** UsuarioRequest (criar um login) */
 export interface PedidoUsuario {
   email: string;
-  senha: string;
+  senha: string;                 // vazia = cria sem senha e manda o convite por e-mail
   perfil: 'ADMIN' | 'MEMBRO';
   pessoaId: number | null;
 }
@@ -523,4 +523,23 @@ export interface Contestacao {
   resposta: string | null;
   criadoEm: string;
   resolvidoEm: string | null;
+}
+
+// ---------------------------------------------------------------- Etapa 29: convite e "esqueci minha senha"
+
+/** ConviteResponse: POST /api/usuarios/{id}/convite */
+export interface ConviteResposta {
+  email: string;
+  enviado: boolean;   // false = e-mail não configurado ou o servidor recusou
+  link: string;       // o link, para copiar e mandar por outro caminho se precisar
+  expiraEm: string;
+  mensagem: string;
+}
+
+/** InfoLink: GET /api/auth/link-senha (o que a tela "Criar senha" mostra) */
+export interface InfoLinkSenha {
+  email: string;
+  nome: string;
+  tipo: 'CONVITE' | 'REDEFINICAO';
+  expiraEm: string;
 }

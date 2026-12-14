@@ -9,6 +9,25 @@
   <p class="aviso-erro">{{ erro() }}</p>
 }
 
+<!-- ===================== resultado do convite ===================== -->
+@if (convite(); as c) {
+  <div class="formulario-cadastro convite">
+    <p [class]="c.enviado ? 'mensagem-ok' : 'aviso-erro'">
+      {{ c.enviado ? '✉️' : '⚠️' }} {{ c.mensagem }}
+    </p>
+    <p class="suave-texto">
+      O link vale até {{ c.expiraEm | date: 'dd/MM HH:mm' }} e funciona uma vez só.
+      {{ c.enviado ? 'Se o e-mail não chegar, você pode copiar o link e mandar de outro jeito.' : '' }}
+    </p>
+    <div class="botoes">
+      <button type="button" class="botao discreto" (click)="copiarLink(c.link)">
+        {{ copiado() ? '✅ Link copiado' : '📋 Copiar o link' }}
+      </button>
+      <button type="button" class="botao discreto" (click)="convite.set(null)">Fechar</button>
+    </div>
+  </div>
+}
+
 <!-- ===================== novo login ===================== -->
 @if (criando()) {
   <form class="formulario-cadastro" (ngSubmit)="criar()" autocomplete="off">
@@ -19,10 +38,12 @@
         <input id="email" name="email" type="email" [(ngModel)]="form.email" maxlength="150" autocomplete="off" />
       </div>
       <div class="campo">
-        <label for="senha">Senha inicial</label>
+        <label for="senha">Senha inicial (opcional)</label>
         <!-- autocomplete="new-password": o navegador não preenche com a SUA senha salva -->
         <input id="senha" name="senha" type="password" [(ngModel)]="form.senha" autocomplete="new-password" />
-        <small class="suave-texto">8+ caracteres, com letras e números. Combine com a pessoa e peça para ela trocar depois.</small>
+        <small class="suave-texto">
+          Deixe em branco para mandar um convite por e-mail: a pessoa cria a própria senha.
+        </small>
       </div>
       <div class="campo">
         <label for="perfil">Perfil</label>
@@ -42,7 +63,9 @@
       </div>
     </div>
     <div class="botoes">
-      <button type="submit" class="botao primario" [disabled]="salvando()">Criar login</button>
+      <button type="submit" class="botao primario" [disabled]="salvando()">
+        {{ form.senha ? 'Criar login' : 'Criar e enviar convite' }}
+      </button>
       <button type="button" class="botao discreto" (click)="fechar()">Cancelar</button>
     </div>
   </form>
@@ -89,6 +112,13 @@
           <td>{{ u.pessoa ?? '—' }}</td>
           <td>{{ u.ultimoAcesso ? (u.ultimoAcesso | date: 'dd/MM/yyyy HH:mm') : 'nunca entrou' }}</td>
           <td class="acoes">
+            @if (u.ativo) {
+              <button type="button" class="botao discreto pequeno" (click)="convidar(u)"
+                      [disabled]="enviandoConvite() === u.id"
+                      title="Manda um e-mail para a pessoa criar (ou trocar) a senha">
+                {{ enviandoConvite() === u.id ? 'Enviando...' : '✉️ Convite' }}
+              </button>
+            }
             <button type="button" class="botao discreto pequeno" (click)="abrirSenha(u)">Nova senha</button>
             @if (u.id !== meuId()) {
               @if (u.ativo) {

@@ -3,6 +3,8 @@
  * É o equivalente aos @GetMapping("/caminho") do Spring.
  *
  *   /login         -> tela de login (aberta para todos)
+ *   /esqueci-senha -> pede o link por e-mail (aberta)
+ *   /definir-senha -> a tela do link do e-mail: cria a senha (aberta)
  *   /inicio        -> tela inicial (só logado)
  *   /caixa         -> caixa de entrada (só ADMIN)
  *   /transacoes    -> lista e edição das transações (só ADMIN)
@@ -37,6 +39,17 @@ import { InicioPage } from './pages/inicio/inicio-page';
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage, title: 'Entrar · App Gastos' },
+  // Abertas (sem o authGuard): quem usa ainda não conseguiu entrar
+  {
+    path: 'esqueci-senha',
+    title: 'Esqueci minha senha · App Gastos',
+    loadComponent: () => import('./pages/esqueci-senha/esqueci-senha-page').then((m) => m.EsqueciSenhaPage),
+  },
+  {
+    path: 'definir-senha',
+    title: 'Criar senha · App Gastos',
+    loadComponent: () => import('./pages/definir-senha/definir-senha-page').then((m) => m.DefinirSenhaPage),
+  },
   {
     path: '',
     component: Shell,
