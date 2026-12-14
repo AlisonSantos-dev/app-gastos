@@ -3,6 +3,7 @@ package dev.alisonsantos.appgastos.pluggy;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyAccount;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyBill;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyCursorResponse;
+import dev.alisonsantos.appgastos.pluggy.dto.PluggyItem;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyPaginaResponse;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyTransaction;
 import org.slf4j.Logger;
@@ -36,6 +37,10 @@ import java.util.function.Function;
  * 2. As páginas: busca todas, até não sobrar nenhuma.
  * 3. A chave recusada: se a Pluggy responder 401/403, gera uma chave nova
  *    e tenta de novo, uma única vez.
+ * 4. As falhas passageiras: se a Pluggy estiver instável (HTTP 429, 500,
+ *    502, 503, 504) ou a internet cair por um instante, espera um pouco e
+ *    tenta de novo (até 3 tentativas). Isso é essencial para o sync
+ *    automático, que roda de madrugada sem ninguém olhando.
  */
 @Component
 public class PluggyApiClient {
@@ -44,6 +49,12 @@ public class PluggyApiClient {
 
     private static final String HEADER_API_KEY = "X-API-KEY";
     private static final int TAMANHO_PAGINA = 500;
+
+    /** Quantas vezes tentar uma chamada antes de desistir (falhas passageiras). */
+    private static final int TENTATIVAS = 3;
+
+    /** Quanto esperar antes da 2ª e da 3ª tentativa: 3 e depois 10 segundos. */
+    private static final long[] ESPERAS_MS = {3_000, 10_000};
 
     /*
      * ParameterizedTypeReference: como as respostas são genéricas
@@ -82,6 +93,23 @@ public class PluggyApiClient {
         List<PluggyAccount> contas = resultados(resposta);
         log.info("Pluggy: {} conta(s) encontradas no item {}", contas.size(), itemId);
         return contas;
+    }
+
+    // ------------------------------------------------------------------
+    // Conexão com o banco (item)
+    // ------------------------------------------------------------------
+
+    /**
+     * GET /items/{id} : como está a conexão com um banco.
+     * Usado para avisar quando a conexão precisa ser refeita ou a
+     * autorização do Open Finance está para vencer.
+     */
+    public PluggyItem buscarItem(String itemId) {
+        return executar(apiKey -> restClient.get()
+                .uri("/items/{itemId}", itemId)
+                .header(HEADER_API_KEY, apiKey)
+                .retrieve()
+                .body(PluggyItem.class));
     }
 
     // ------------------------------------------------------------------
@@ -168,11 +196,35 @@ public class PluggyApiClient {
     // ------------------------------------------------------------------
 
     /**
+     * Executa uma chamada com a API Key, tentando de novo quando a falha
+     * é passageira (ver PluggyException.isTemporaria).
+     *
+     * Exemplo: a Pluggy responde 502 às 06:30 da manhã. Em vez de o sync
+     * do dia inteiro falhar, o app espera 3 segundos e tenta de novo;
+     * se falhar outra vez, espera 10 segundos e tenta a última vez.
+     */
+    private <T> T executar(Function<String, T> chamada) {
+        for (int tentativa = 1; ; tentativa++) {
+            try {
+                return executarComApiKey(chamada);
+            } catch (PluggyException e) {
+                if (!e.isTemporaria() || tentativa >= TENTATIVAS) {
+                    throw e;
+                }
+                long espera = ESPERAS_MS[tentativa - 1];
+                log.warn("Pluggy: falha passageira ({}). Tentando de novo em {}s (tentativa {} de {}).",
+                        e.getMessage(), espera / 1000, tentativa + 1, TENTATIVAS);
+                esperar(espera);
+            }
+        }
+    }
+
+    /**
      * Executa uma chamada com a API Key. Se a Pluggy recusar a chave
      * (401/403), descarta o cache, gera uma chave nova e tenta de novo,
      * uma única vez. Qualquer outro erro vira uma PluggyException.
      */
-    private <T> T executar(Function<String, T> chamada) {
+    private <T> T executarComApiKey(Function<String, T> chamada) {
         try {
             return chamada.apply(authClient.obterApiKey());
 
@@ -196,6 +248,16 @@ public class PluggyApiClient {
         }
     }
 
+    private void esperar(long milissegundos) {
+        try {
+            Thread.sleep(milissegundos);
+        } catch (InterruptedException e) {
+            // Alguém pediu para parar (ex.: o app está desligando): não insiste mais
+            Thread.currentThread().interrupt();
+            throw new PluggyException("A sincronização foi interrompida.", e);
+        }
+    }
+
     /** Transforma o erro HTTP numa mensagem em português que diz o que fazer. */
     private PluggyException traduzir(RestClientResponseException e) {
         int status = e.getStatusCode().value();
@@ -207,14 +269,17 @@ public class PluggyApiClient {
             case 404 -> new PluggyException(
                     "Não encontrado na Pluggy (HTTP 404). Confira o id informado.", e);
             case 429 -> new PluggyException(
-                    "Limite de requisições da Pluggy atingido (HTTP 429). Tente de novo em alguns minutos.", e);
+                    "Limite de requisições da Pluggy atingido (HTTP 429). Tente de novo em alguns minutos.", e, true);
+            // 5xx: o problema é do lado da Pluggy (ou do banco). Costuma passar sozinho.
+            case 500, 502, 503, 504 -> new PluggyException(
+                    "A Pluggy está instável (HTTP " + status + "). Tente de novo em alguns minutos.", e, true);
             default -> new PluggyException("Erro na Pluggy (HTTP " + status + ").", e);
         };
     }
 
     private PluggyException semConexao(ResourceAccessException e) {
         return new PluggyException(
-                "Não foi possível conectar na Pluggy. Verifique a conexão com a internet.", e);
+                "Não foi possível conectar na Pluggy. Verifique a conexão com a internet.", e, true);
     }
 
     /**

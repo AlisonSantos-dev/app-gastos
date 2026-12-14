@@ -41,6 +41,33 @@
     </button>
   </div>
 
+  <!-- Última sincronização (o app também sincroniza sozinho) -->
+  @if (ultimaSync(); as u) {
+    <p class="ultima-sync suave">
+      @if (u.ultima; as ult) {
+        Última sincronização: {{ quando(ult.fim) }}
+        {{ ult.origem === 'AGENDADA' ? '(automática)' : '(manual)' }}
+        · {{ ult.transacoesNovas }} {{ ult.transacoesNovas === 1 ? 'compra nova' : 'compras novas' }}
+        @if (ult.erros.length > 0) {
+          · <span class="com-erro">{{ ult.erros.length }} {{ ult.erros.length === 1 ? 'erro' : 'erros' }}</span>
+        }
+      } @else {
+        Ainda não houve nenhuma sincronização.
+      }
+      @if (u.automaticaLigada && u.proximaAgendada) {
+        · próxima {{ quando(u.proximaAgendada) }}
+      }
+    </p>
+    <!-- Avisos das conexões com os bancos: precisam de uma ação sua -->
+    @if (u.ultima && u.ultima.avisos.length > 0) {
+      <ul class="avisos-banco">
+        @for (a of u.ultima.avisos; track $index) {
+          <li>🏦 {{ a }}</li>
+        }
+      </ul>
+    }
+  }
+
   <!-- Resultado da sincronização -->
   @if (sincronizando()) {
     <p class="aviso-sync">Buscando novidades nos bancos. Pode levar até 1 minuto...</p>
@@ -48,6 +75,9 @@
   @if (resultadoSync(); as r) {
     <p class="aviso-sync ok">
       ✅ Sincronizado: {{ r.transacoesNovas }} {{ r.transacoesNovas === 1 ? 'compra nova' : 'compras novas' }}
+      @if (r.pendentesSubstituidas) {
+        · {{ r.pendentesSubstituidas }} {{ r.pendentesSubstituidas === 1 ? 'pendente confirmada' : 'pendentes confirmadas' }}
+      }
       @if (r.faturasNovas || r.faturasAtualizadas) {
         · {{ r.faturasNovas + r.faturasAtualizadas }} {{ (r.faturasNovas + r.faturasAtualizadas) === 1 ? 'fatura' : 'faturas' }}
       }

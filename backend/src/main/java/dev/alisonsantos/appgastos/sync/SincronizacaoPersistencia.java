@@ -61,6 +61,7 @@ public class SincronizacaoPersistencia {
     private final RegraRepository regraRepository;
     private final AplicadorLegenda aplicadorLegenda;
     private final PropagadorParcelas propagadorParcelas;
+    private final ReferenciasTransacao referencias;
 
     public SincronizacaoPersistencia(ContaRepository contaRepository,
                                      CartaoRepository cartaoRepository,
@@ -70,7 +71,8 @@ public class SincronizacaoPersistencia {
                                      DestinoPadrao destinoPadrao,
                                      RegraRepository regraRepository,
                                      AplicadorLegenda aplicadorLegenda,
-                                     PropagadorParcelas propagadorParcelas) {
+                                     PropagadorParcelas propagadorParcelas,
+                                     ReferenciasTransacao referencias) {
         this.contaRepository = contaRepository;
         this.cartaoRepository = cartaoRepository;
         this.faturaRepository = faturaRepository;
@@ -80,6 +82,7 @@ public class SincronizacaoPersistencia {
         this.regraRepository = regraRepository;
         this.aplicadorLegenda = aplicadorLegenda;
         this.propagadorParcelas = propagadorParcelas;
+        this.referencias = referencias;
     }
 
     // ------------------------------------------------------------------
@@ -239,7 +242,7 @@ public class SincronizacaoPersistencia {
         }
 
         transacaoRepository.saveAll(novas);
-        removerPendentesQueSumiram(existentes.values(), idsRecebidos, resumo);
+        tratarPendentesQueSumiram(existentes.values(), idsRecebidos, novas, resumo);
     }
 
     /**
@@ -310,11 +313,17 @@ public class SincronizacaoPersistencia {
 
     /**
      * Transação PENDENTE que estava no banco e não veio mais da Pluggy:
-     * normalmente é porque ela foi confirmada com outro id, ou foi cancelada.
+     * normalmente é porque ela foi CONFIRMADA com outro id, ou foi cancelada.
      * Sem remover, ela ficaria duplicada.
+     *
+     * Antes de apagar, procura a confirmada que é a mesma compra
+     * (CasadorPendentes). Achou? A confirmada herda tudo o que você já
+     * tinha definido na pendente (dono, nome, categoria, divisão, revisão),
+     * e o que apontava para a pendente (conta fixa, recebimento,
+     * contestação) passa a apontar para a confirmada.
      */
-    private void removerPendentesQueSumiram(Iterable<Transacao> existentes, Set<String> idsRecebidos,
-                                            ResumoSincronizacao resumo) {
+    private void tratarPendentesQueSumiram(Iterable<Transacao> existentes, Set<String> idsRecebidos,
+                                           List<Transacao> novas, ResumoSincronizacao resumo) {
         List<Transacao> sumiram = new ArrayList<>();
         for (Transacao transacao : existentes) {
             if (transacao.getStatus() == StatusTransacao.PENDENTE
@@ -322,12 +331,32 @@ public class SincronizacaoPersistencia {
                 sumiram.add(transacao);
             }
         }
-        if (!sumiram.isEmpty()) {
-            transacaoRepository.deleteAll(sumiram);
-            resumo.pendentesRemovidas(sumiram.size());
-            log.info("Sync: {} transação(ões) pendente(s) removida(s) por não existirem mais na Pluggy",
-                    sumiram.size());
+        if (sumiram.isEmpty()) {
+            return;
         }
+
+        List<CasadorPendentes.Par> pares = CasadorPendentes.casar(sumiram, novas);
+        Set<Long> substituidas = new HashSet<>();
+        for (CasadorPendentes.Par par : pares) {
+            Transacao pendente = par.pendente();
+            Transacao confirmada = par.confirmada();
+            PropagadorParcelas.copiarEdicoes(pendente, confirmada);
+            referencias.transferir(pendente.getId(), confirmada.getId());
+            substituidas.add(pendente.getId());
+            log.info("Sync: pendente {} confirmada como {} (as edições foram mantidas)",
+                    pendente.getPluggyTransactionId(), confirmada.getPluggyTransactionId());
+        }
+        for (Transacao transacao : sumiram) {
+            if (!substituidas.contains(transacao.getId())) {
+                referencias.soltar(transacao.getId());
+            }
+        }
+
+        transacaoRepository.deleteAll(sumiram);
+        resumo.pendentesSubstituidas(pares.size());
+        resumo.pendentesRemovidas(sumiram.size() - pares.size());
+        log.info("Sync: {} pendente(s) sumiram da Pluggy: {} confirmada(s) com outro id, {} removida(s)",
+                sumiram.size(), pares.size(), sumiram.size() - pares.size());
     }
 
     private String primeiroPreenchido(String... valores) {

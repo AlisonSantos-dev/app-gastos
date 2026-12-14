@@ -68,3 +68,12 @@ app:
   # Para mais de uma origem, separe por vírgula no .env (CORS_ORIGENS).
   cors:
     origens: ${CORS_ORIGENS:http://localhost:4200}
+
+  # Sincronização automática com a Pluggy
+  sync:
+    # Liga/desliga o agendamento (SYNC_AUTOMATICA=false no .env para desligar)
+    automatica: ${SYNC_AUTOMATICA:true}
+    # segundo minuto hora dia mês dia-da-semana: todo dia às 06:30 e às 18:30
+    cron: ${SYNC_CRON:0 30 6,18 * * *}
+    # O horário do cron é o de Brasília, mesmo com o servidor em UTC
+    fuso: America/Sao_Paulo

@@ -54,5 +54,8 @@ public abstract class TesteDeIntegracao {
         registro.add("pluggy.client-id", () -> "teste");
         registro.add("pluggy.client-secret", () -> "teste");
         registro.add("pluggy.item-ids", () -> "");
+
+        // O sync automático fica desligado nos testes
+        registro.add("app.sync.automatica", () -> "false");
     }
 }
