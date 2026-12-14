@@ -61,6 +61,21 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long>,
                                               @Param("parcelaTotal") Short parcelaTotal);
 
     /**
+     * As candidatas quando o banco NÃO manda a data da compra (Santander):
+     * o mesmo cartão e o mesmo número de parcelas. O resto (descrição, valor
+     * e mês de origem) é conferido em Java, no PropagadorParcelas.
+     */
+    @Query("""
+            SELECT t FROM Transacao t
+            WHERE t.cartao.id = :cartaoId
+              AND t.dataCompra IS NULL
+              AND t.parcelaTotal = :parcelaTotal
+            ORDER BY t.dataTransacao
+            """)
+    List<Transacao> findCandidatasMesmaCompraSemData(@Param("cartaoId") Long cartaoId,
+                                                     @Param("parcelaTotal") Short parcelaTotal);
+
+    /**
      * Marca como revisados, de uma vez, todos os gastos anteriores a uma data.
      * É a "limpeza do histórico": o que você já conferiu na planilha
      * não precisa passar pela caixa de entrada.

@@ -52,6 +52,10 @@ export class UsuariosCadastro {
   readonly enviandoConvite = signal<number | null>(null);
   readonly copiado = signal(false);
 
+  // Formulário "editar e-mail" (de qual usuário)
+  readonly editandoEmailDe = signal<Usuario | null>(null);
+  novoEmail = '';
+
   // Formulário "nova senha" (de qual usuário)
   readonly trocandoSenhaDe = signal<Usuario | null>(null);
   novaSenha = '';
@@ -73,6 +77,7 @@ export class UsuariosCadastro {
   abrirCriacao(): void {
     this.form = { email: '', senha: '', perfil: 'MEMBRO', pessoaId: null };
     this.trocandoSenhaDe.set(null);
+    this.editandoEmailDe.set(null);
     this.criando.set(true);
     this.erro.set(null);
   }
@@ -110,10 +115,40 @@ export class UsuariosCadastro {
     });
   }
 
+  // ======================================================= e-mail
+
+  abrirEmail(u: Usuario): void {
+    this.criando.set(false);
+    this.trocandoSenhaDe.set(null);
+    this.novoEmail = u.email;
+    this.editandoEmailDe.set(u);
+    this.erro.set(null);
+  }
+
+  salvarEmail(): void {
+    const u = this.editandoEmailDe();
+    if (!u) return;
+    if (!this.novoEmail.trim()) {
+      this.erro.set('Informe o e-mail.');
+      return;
+    }
+    this.salvando.set(true);
+    this.usuarioService.alterarEmail(u.id, this.novoEmail.trim()).subscribe({
+      next: (atualizado) => {
+        this.salvando.set(false);
+        this.editandoEmailDe.set(null);
+        this.mostrar(`E-mail trocado para ${atualizado.email}. Se for preciso, mande o convite de novo.`);
+        this.carregar();
+      },
+      error: (falha: HttpErrorResponse) => this.falhou(falha),
+    });
+  }
+
   // ======================================================= senha
 
   abrirSenha(u: Usuario): void {
     this.criando.set(false);
+    this.editandoEmailDe.set(null);
     this.novaSenha = '';
     this.trocandoSenhaDe.set(u);
     this.erro.set(null);
@@ -189,6 +224,7 @@ export class UsuariosCadastro {
   fechar(): void {
     this.criando.set(false);
     this.trocandoSenhaDe.set(null);
+    this.editandoEmailDe.set(null);
     this.form.senha = '';
     this.novaSenha = '';
   }

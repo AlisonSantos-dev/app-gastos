@@ -8,7 +8,7 @@
 <form class="filtros cartao" (ngSubmit)="buscar()">
   <div class="campo texto">
     <label for="texto">Buscar</label>
-    <input id="texto" name="texto" [(ngModel)]="filtro.texto" placeholder="descrição do banco (ex.: UBER)" />
+    <input id="texto" name="texto" [(ngModel)]="filtro.texto" placeholder="descrição, nome ou loja (ex.: UBER)" />
   </div>
   <div class="campo">
     <label for="de">De</label>
@@ -17,6 +17,16 @@
   <div class="campo">
     <label for="ate">Até</label>
     <input id="ate" name="ate" type="date" [(ngModel)]="filtro.ate" />
+  </div>
+  <div class="campo">
+    <label for="pessoa">Pessoa</label>
+    <!-- [ngValue]: guarda o número (id), e não o texto da opção -->
+    <select id="pessoa" name="pessoa" [(ngModel)]="filtro.pessoaId">
+      <option [ngValue]="null">Todas</option>
+      @for (p of pessoas(); track p.id) {
+        <option [ngValue]="p.id">{{ p.nome }}</option>
+      }
+    </select>
   </div>
   <div class="campo cartao-final">
     <label for="cartao">Cartão</label>

@@ -87,6 +87,11 @@ public class Usuario {
         return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
+    /** O e-mail é o login: sempre guardado normalizado (minúsculas, sem espaços). */
+    public void trocarEmail(String novoEmail) {
+        this.email = normalizarEmail(novoEmail);
+    }
+
     public void trocarSenha(String novoHash) {
         this.senhaHash = novoHash;
     }

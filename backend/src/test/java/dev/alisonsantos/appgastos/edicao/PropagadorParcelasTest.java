@@ -107,6 +107,63 @@ class PropagadorParcelasTest {
                 .isEqualTo("LOJA 2025");
     }
 
+    // ------------------------------------------------------------------
+    // Santander: sem a data da compra
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Santander: parcelas lançadas mês a mês, com o mesmo valor, são da mesma compra")
+    void santanderMesAMes() {
+        Transacao parcela3 = santander(3, "2026-12-09T12:00:00Z", "282.49");
+        Transacao parcela5 = santander(5, "2027-02-09T12:00:00Z", "282.49");
+
+        assertThat(PropagadorParcelas.mesmaCompraSemData(parcela3, parcela5)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Santander: a 1ª parcela com centavos de diferença ainda é a mesma compra")
+    void santanderArredondamento() {
+        Transacao parcela1 = santander(1, "2026-10-09T12:00:00Z", "282.53");
+        Transacao parcela2 = santander(2, "2026-11-09T12:00:00Z", "282.49");
+
+        assertThat(PropagadorParcelas.mesmaCompraSemData(parcela1, parcela2)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Santander: banco que repete a data da compra em todas as parcelas")
+    void santanderMesmaData() {
+        Transacao parcela1 = santander(1, "2026-10-25T16:12:07Z", "99.90");
+        Transacao parcela4 = santander(4, "2026-10-25T16:12:07Z", "99.90");
+
+        assertThat(PropagadorParcelas.mesmaCompraSemData(parcela1, parcela4)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Santander: mesma loja e mesmo valor, mas compras de meses diferentes, continuam separadas")
+    void santanderComprasDiferentes() {
+        // A 2/10 de dezembro começou em novembro; a 2/10 de março começou em fevereiro
+        Transacao umaCompra = santander(2, "2026-12-09T12:00:00Z", "150.00");
+        Transacao outraCompra = santander(2, "2027-03-09T12:00:00Z", "150.00");
+
+        assertThat(PropagadorParcelas.mesmaCompraSemData(umaCompra, outraCompra)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Santander: valor diferente é outra compra")
+    void santanderValorDiferente() {
+        Transacao uma = santander(2, "2026-12-09T12:00:00Z", "150.00");
+        Transacao outra = santander(3, "2027-01-09T12:00:00Z", "180.00");
+
+        assertThat(PropagadorParcelas.mesmaCompraSemData(uma, outra)).isFalse();
+    }
+
+    private Transacao santander(int numero, String data, String valor) {
+        Transacao t = new Transacao("pluggy-santander-" + numero + "-" + data, conta, Instant.parse(data),
+                new BigDecimal(valor), "ADONAI IND E COM DE ES", TipoMovimento.DEBITO, StatusTransacao.CONFIRMADA);
+        t.setParcela((short) numero, (short) 10);
+        return t;
+    }
+
     private Transacao parcela(int numero) {
         Transacao t = new Transacao("pluggy-adonai-" + numero, conta,
                 Instant.parse("2026-10-25T16:12:07Z").plusSeconds(numero * 2_592_000L),

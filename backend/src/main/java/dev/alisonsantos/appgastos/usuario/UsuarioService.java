@@ -123,6 +123,24 @@ public class UsuarioService {
         encontrar(id).setAtivo(true);
     }
 
+    /**
+     * Troca o e-mail (o login) de alguém. Útil quando o login foi criado com
+     * um e-mail errado, antes de mandar o convite.
+     */
+    @Transactional
+    public UsuarioResponse alterarEmail(Long id, String novoEmail) {
+        Usuario usuario = encontrar(id);
+        String email = Usuario.normalizarEmail(novoEmail);
+        if (email.equals(usuario.getEmail())) {
+            return UsuarioResponse.de(usuario);
+        }
+        if (repository.existsByEmail(email)) {
+            throw new RegraNegocioException("Já existe um usuário com o e-mail " + email + ".");
+        }
+        usuario.trocarEmail(email);
+        return UsuarioResponse.de(usuario);
+    }
+
     /** O administrador define uma senha nova para alguém (ex.: esqueceu a senha). */
     @Transactional
     public void redefinirSenha(Long id, String novaSenha) {

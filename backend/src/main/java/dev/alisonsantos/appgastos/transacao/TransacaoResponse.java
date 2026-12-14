@@ -25,6 +25,7 @@ public record TransacaoResponse(
         String status,
         String tipoLancamento,
         boolean contaNosGastos,
+        Long pessoaId,
         String pessoa,
         String origemPessoa,
         List<ParteDivisaoResponse> divisao,
@@ -59,6 +60,7 @@ public record TransacaoResponse(
                 t.getStatus().name(),
                 t.getTipoLancamento().name(),
                 t.isContaNosGastos(),
+                t.getPessoa() == null ? null : t.getPessoa().getId(),
                 t.getPessoa() == null ? null : t.getPessoa().getNome(),
                 t.getOrigemPessoa() == null ? null : t.getOrigemPessoa().name(),
                 t.getRateios().stream()

@@ -34,7 +34,7 @@ export class TransacoesPage {
   readonly texto = input<string>();
 
   // ---------- filtros (ligados aos campos com [(ngModel)]) ----------
-  filtro: FiltroTransacoes = { texto: '', de: '', ate: '', cartao: '', somenteGastos: true };
+  filtro: FiltroTransacoes = { texto: '', de: '', ate: '', cartao: '', somenteGastos: true, pessoaId: null };
 
   // ---------- estado ----------
   readonly itens = signal<Transacao[]>([]);
@@ -92,7 +92,7 @@ export class TransacoesPage {
   }
 
   limparFiltros(): void {
-    this.filtro = { texto: '', de: '', ate: '', cartao: '', somenteGastos: true };
+    this.filtro = { texto: '', de: '', ate: '', cartao: '', somenteGastos: true, pessoaId: null };
     this.buscar();
   }
 

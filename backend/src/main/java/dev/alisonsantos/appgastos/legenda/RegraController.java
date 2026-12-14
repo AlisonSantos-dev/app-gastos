@@ -25,6 +25,7 @@ import java.util.List;
  * POST   /api/regras                 cria e reaplica a legenda (201)
  * PUT    /api/regras/{id}            edita e reaplica a legenda
  * DELETE /api/regras/{id}            desativa e reaplica a legenda (204)
+ * POST   /api/regras/{id}/reativar   volta a usar uma regra desativada
  */
 @RestController
 @RequestMapping("/api/regras")
@@ -65,5 +66,11 @@ public class RegraController {
     public ResponseEntity<Void> desativar(@PathVariable Long id) {
         regraService.desativar(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Volta a usar uma regra desativada (e reaplica a legenda). */
+    @PostMapping("/{id}/reativar")
+    public RegraResponse reativar(@PathVariable Long id) {
+        return regraService.reativar(id);
     }
 }

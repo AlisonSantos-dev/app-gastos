@@ -136,6 +136,7 @@ export interface Transacao {
   status: string;
   tipoLancamento: string;          // COMPRA, ESTORNO, TARIFA, PAGAMENTO_FATURA...
   contaNosGastos: boolean;
+  pessoaId: number | null;         // id do dono (Etapa 30)
   pessoa: string | null;           // nome do dono
   origemPessoa: string | null;     // CARTAO, CONTA, REGRA, MANUAL, DIVISAO
   divisao: ParteDivisao[];         // vazio = não dividida
@@ -159,6 +160,7 @@ export interface FiltroTransacoes {
   ate?: string;
   cartao?: string;    // últimos 4 dígitos
   somenteGastos?: boolean;
+  pessoaId?: number | null; // dona da compra ou com uma parte na divisão
 }
 
 /**

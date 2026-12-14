@@ -57,5 +57,8 @@ public abstract class TesteDeIntegracao {
 
         // O sync automático fica desligado nos testes
         registro.add("app.sync.automatica", () -> "false");
+
+        // Os testes nunca mandam e-mail de verdade, mesmo com o MAIL_* no .env
+        registro.add("spring.mail.host", () -> "");
     }
 }

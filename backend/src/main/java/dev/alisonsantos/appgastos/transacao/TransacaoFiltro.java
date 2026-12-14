@@ -13,7 +13,8 @@ import java.time.LocalDate;
  * @param somenteGastos só o que entra nos gastos
  * @param de            a partir desta data (horário de Brasília)
  * @param ate           até esta data, inclusive
- * @param texto         trecho da descrição do banco
+ * @param texto         trecho da descrição do banco, do nome que você deu ou do estabelecimento
+ * @param pessoaId      só as de uma pessoa (dona da compra ou com uma parte na divisão)
  */
 public record TransacaoFiltro(
         Long contaId,
@@ -23,6 +24,7 @@ public record TransacaoFiltro(
         boolean somenteGastos,
         LocalDate de,
         LocalDate ate,
-        String texto
+        String texto,
+        Long pessoaId
 ) {
 }
