@@ -142,3 +142,56 @@ tbody tr:last-child td {
     }
   }
 }
+
+/* ---------- sincronização ---------- */
+.sincronizar {
+  margin-left: auto;
+}
+
+/* animação: o ícone gira enquanto sincroniza */
+.girando {
+  display: inline-block;
+  animation: girar 1s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.aviso-sync {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(96, 165, 250, 0.08);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 8px;
+  padding: 10px 12px;
+
+  &.ok {
+    background: rgba(52, 211, 153, 0.08);
+    border-color: rgba(52, 211, 153, 0.4);
+    color: var(--sucesso);
+  }
+}
+
+.fechar-aviso {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.erros-sync {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  color: var(--alerta);
+  font-size: 13px;
+
+  li {
+    padding: 2px 0;
+  }
+}

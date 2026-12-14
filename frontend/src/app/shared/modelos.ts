@@ -374,3 +374,76 @@ export interface RegraDetalhe {
   ativa: boolean;
   usos: number;
 }
+
+// ---------------------------------------------------------------- Etapa 27: sync e cadastros restantes
+
+/** ResumoSincronizacao: o que o sync trouxe da Pluggy */
+export interface ResumoSync {
+  contasNovas: number;
+  cartoesNovos: number;
+  faturasNovas: number;
+  faturasAtualizadas: number;
+  transacoesNovas: number;
+  transacoesExistentes: number;
+  transacoesIgnoradas: number;
+  erros: string[];
+  duracaoSegundos?: number;
+}
+
+/** ContaFixaResponse: uma conta que vence todo mês (Copel, financiamento...) */
+export interface ContaFixa {
+  id: number;
+  nome: string;
+  grupo: string | null;          // ex.: "Nossa casa", "Casa dos pais"
+  contaId: number | null;        // de qual conta bancária sai o pagamento
+  conta: string | null;
+  diaVencimento: number;
+  valorEsperado: number | null;  // null = valor variável (Copel, água...)
+  variavel: boolean;
+  pessoaId: number | null;
+  pessoa: string | null;
+  divisaoSalvaId: number | null;
+  divisaoSalva: string | null;
+  chavePagamento: string | null; // texto que identifica o pagamento no extrato (ex.: SANEPAR)
+  categoria: string | null;
+  inicio: string;                // "2026-11"
+  fim: string | null;
+  ativa: boolean;
+}
+
+/** ContaFixaRequest */
+export interface PedidoContaFixa {
+  nome: string;
+  grupo: string | null;
+  contaId: number | null;
+  diaVencimento: number;
+  valorEsperado: number | null;
+  pessoaId: number | null;
+  divisaoSalvaId: number | null;
+  chavePagamento: string | null;
+  categoria: string | null;
+  inicio: string;
+  fim: string | null;
+}
+
+/** GrupoResponse: quem (além de você) pode ver as contas de um grupo */
+export interface GrupoVisivel {
+  grupo: string;
+  contas: number;
+  podemVer: { pessoaId: number; pessoa: string }[];
+}
+
+/** DivisaoSalvaRequest */
+export interface PedidoDivisaoSalva {
+  nome: string;
+  modo: 'IGUAL' | 'PERCENTUAL';
+  partes: { pessoaId: number; percentual?: number }[];
+}
+
+/** UsuarioRequest (criar um login) */
+export interface PedidoUsuario {
+  email: string;
+  senha: string;
+  perfil: 'ADMIN' | 'MEMBRO';
+  pessoaId: number | null;
+}
