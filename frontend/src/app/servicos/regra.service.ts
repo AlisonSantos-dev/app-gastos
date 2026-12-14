@@ -8,6 +8,7 @@
  *   POST   /api/regras
  *   PUT    /api/regras/{id}
  *   DELETE /api/regras/{id}   (desativa)
+ *   POST   /api/regras/{id}/reativar
  */
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -35,5 +36,9 @@ export class RegraService {
 
   desativar(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
+  }
+
+  reativar(id: number): Observable<RegraDetalhe> {
+    return this.http.post<RegraDetalhe>(`${this.url}/${id}/reativar`, null);
   }
 }

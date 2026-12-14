@@ -102,6 +102,29 @@ public class RegraService {
         legendaService.reaplicarTodas();
     }
 
+    /**
+     * Volta a usar uma regra desativada. Confere de novo se a pessoa e a
+     * divisão dela ainda estão ativas, e se não existe outra regra igual.
+     */
+    @Transactional
+    public RegraResponse reativar(Long id) {
+        Regra regra = encontrar(id);
+        if (!regra.isAtiva()) {
+            if (regra.getPessoa() != null && !regra.getPessoa().isAtivo()) {
+                throw new RegraNegocioException("A pessoa \"" + regra.getPessoa().getNome()
+                        + "\" desta regra está desativada. Reative a pessoa ou edite a regra.");
+            }
+            if (regra.getDivisaoSalva() != null && !regra.getDivisaoSalva().isAtiva()) {
+                throw new RegraNegocioException("A divisão \"" + regra.getDivisaoSalva().getNome()
+                        + "\" desta regra está desativada.");
+            }
+            regra.setAtiva(true);
+            validarDuplicada(regra);
+            legendaService.reaplicarTodas();
+        }
+        return RegraResponse.de(regra, usosPorRegra().getOrDefault(id, 0L));
+    }
+
     // ------------------------------------------------------------------
     // Validações
     // ------------------------------------------------------------------

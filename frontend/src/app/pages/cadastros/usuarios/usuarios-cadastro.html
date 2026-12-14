@@ -71,6 +71,24 @@
   </form>
 }
 
+<!-- ===================== editar e-mail ===================== -->
+@if (editandoEmailDe(); as u) {
+  <form class="formulario-cadastro" (ngSubmit)="salvarEmail()" autocomplete="off">
+    <h2>E-mail do login de {{ u.pessoa ?? u.email }}</h2>
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="novoEmail">E-mail</label>
+        <input id="novoEmail" name="novoEmail" type="email" [(ngModel)]="novoEmail" maxlength="150" autocomplete="off" />
+        <small class="suave-texto">É com ele que a pessoa entra, e é para ele que vão os convites.</small>
+      </div>
+    </div>
+    <div class="botoes">
+      <button type="submit" class="botao primario" [disabled]="salvando()">Salvar e-mail</button>
+      <button type="button" class="botao discreto" (click)="fechar()">Cancelar</button>
+    </div>
+  </form>
+}
+
 <!-- ===================== nova senha ===================== -->
 @if (trocandoSenhaDe(); as u) {
   <form class="formulario-cadastro" (ngSubmit)="salvarSenha()" autocomplete="off">
@@ -119,6 +137,7 @@
                 {{ enviandoConvite() === u.id ? 'Enviando...' : '✉️ Convite' }}
               </button>
             }
+            <button type="button" class="botao discreto pequeno" (click)="abrirEmail(u)">E-mail</button>
             <button type="button" class="botao discreto pequeno" (click)="abrirSenha(u)">Nova senha</button>
             @if (u.id !== meuId()) {
               @if (u.ativo) {

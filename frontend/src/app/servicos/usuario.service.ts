@@ -7,6 +7,7 @@
  *   POST   /api/usuarios/{id}/reativar
  *   POST   /api/usuarios/{id}/senha      definir uma senha nova
  *   POST   /api/usuarios/{id}/convite    mandar o e-mail para a pessoa criar a senha
+ *   PUT    /api/usuarios/{id}/email      trocar o e-mail (o login) de alguém
  */
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -43,5 +44,9 @@ export class UsuarioService {
 
   convidar(id: number): Observable<ConviteResposta> {
     return this.http.post<ConviteResposta>(`${this.url}/${id}/convite`, null);
+  }
+
+  alterarEmail(id: number, email: string): Observable<Usuario> {
+    return this.http.put<Usuario>(`${this.url}/${id}/email`, { email });
   }
 }

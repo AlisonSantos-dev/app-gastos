@@ -39,10 +39,11 @@ public class TransacaoController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
             @RequestParam(required = false) String texto,
+            @RequestParam(required = false) Long pessoaId,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "50") int tamanho) {
 
-        TransacaoFiltro filtro = new TransacaoFiltro(contaId, cartao, faturaId, tipo, somenteGastos, de, ate, texto);
+        TransacaoFiltro filtro = new TransacaoFiltro(contaId, cartao, faturaId, tipo, somenteGastos, de, ate, texto, pessoaId);
         return consultaService.buscar(filtro, pagina, tamanho);
     }
 }

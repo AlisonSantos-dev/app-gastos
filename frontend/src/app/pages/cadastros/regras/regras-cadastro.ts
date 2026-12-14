@@ -182,6 +182,16 @@ export class RegrasCadastro {
     });
   }
 
+  reativar(r: RegraDetalhe): void {
+    this.regraService.reativar(r.id).subscribe({
+      next: (regra) => {
+        this.mostrar(`Regra reativada. Vale para ${regra.usos} ${regra.usos === 1 ? 'compra' : 'compras'}.`);
+        this.carregar();
+      },
+      error: (falha: HttpErrorResponse) => this.falhou(falha),
+    });
+  }
+
   textoTipo(tipo: TipoChave): string {
     return this.tipos.find((t) => t.valor === tipo)?.texto ?? tipo;
   }

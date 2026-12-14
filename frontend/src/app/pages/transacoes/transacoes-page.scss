@@ -28,6 +28,22 @@
   .cartao-final input {
     width: 90px;
   }
+
+  /* O filtro "Pessoa" com o mesmo visual dos outros campos */
+  select {
+    background: var(--superficie-2);
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    color: var(--texto);
+    font: inherit;
+    padding: 10px 12px;
+    min-width: 140px;
+    outline: none;
+
+    &:focus {
+      border-color: var(--primaria);
+    }
+  }
 }
 
 .somente-gastos {

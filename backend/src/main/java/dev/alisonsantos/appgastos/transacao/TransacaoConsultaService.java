@@ -1,7 +1,10 @@
 package dev.alisonsantos.appgastos.transacao;
 
 import dev.alisonsantos.appgastos.comum.PaginaResponse;
+import dev.alisonsantos.appgastos.divisao.Rateio;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -82,8 +85,25 @@ public class TransacaoConsultaService {
                         inicioDoDia(filtro.ate().plusDays(1))));
             }
             if (filtro.texto() != null && !filtro.texto().isBlank()) {
-                condicoes.add(cb.like(cb.lower(root.<String>get("descricaoBanco")),
-                        "%" + escaparLike(filtro.texto().trim().toLowerCase(Locale.ROOT)) + "%", '\\'));
+                // Procura no que veio do banco, no nome que você deu e no estabelecimento
+                String trecho = "%" + escaparLike(filtro.texto().trim().toLowerCase(Locale.ROOT)) + "%";
+                condicoes.add(cb.or(
+                        cb.like(cb.lower(root.<String>get("descricaoBanco")), trecho, '\\'),
+                        cb.like(cb.lower(root.<String>get("descricao")), trecho, '\\'),
+                        cb.like(cb.lower(root.<String>get("merchantNome")), trecho, '\\')));
+            }
+            if (filtro.pessoaId() != null) {
+                // Dona da compra OU com uma parte na divisão.
+                // A divisão fica em outra tabela (rateio): o "exists" é um
+                // "existe alguma parte desta compra que é dessa pessoa?"
+                Subquery<Long> parte = query.subquery(Long.class);
+                Root<Rateio> rateio = parte.from(Rateio.class);
+                parte.select(rateio.<Long>get("id")).where(
+                        cb.equal(rateio.get("transacao"), root),
+                        cb.equal(rateio.get("pessoa").get("id"), filtro.pessoaId()));
+                condicoes.add(cb.or(
+                        cb.equal(root.get("pessoa").get("id"), filtro.pessoaId()),
+                        cb.exists(parte)));
             }
 
             return cb.and(condicoes.toArray(new Predicate[0]));

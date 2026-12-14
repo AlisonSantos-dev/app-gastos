@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +25,7 @@ import java.util.List;
  * POST   /api/usuarios/{id}/reativar         (204)
  * POST   /api/usuarios/{id}/senha            redefine a senha de alguém (204)
  * POST   /api/usuarios/{id}/convite          manda o e-mail para a pessoa criar a senha
+ * PUT    /api/usuarios/{id}/email            troca o e-mail (o login) de alguém
  */
 @RestController
 @RequestMapping("/api/usuarios")
@@ -76,5 +78,10 @@ public class UsuarioController {
     @PostMapping("/{id}/convite")
     public ConviteResponse convidar(@PathVariable Long id) {
         return acessoPorEmail.convidar(id);
+    }
+
+    @PutMapping("/{id}/email")
+    public UsuarioResponse alterarEmail(@PathVariable Long id, @Valid @RequestBody NovoEmailRequest pedido) {
+        return service.alterarEmail(id, pedido.email());
     }
 }

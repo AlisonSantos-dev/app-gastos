@@ -119,8 +119,8 @@ export class EditorTransacao {
 
   private preencher(t: Transacao, pessoas: Pessoa[]): void {
     this.erro.set(null);
-    // O backend manda o NOME do dono; achamos o id dele na lista de pessoas
-    const dono = pessoas.find((p) => p.nome === t.pessoa) ?? null;
+    // O backend manda o id do dono (pessoaId): é por ele que achamos a pessoa
+    const dono = pessoas.find((p) => p.id === t.pessoaId) ?? null;
 
     this.nome = t.descricao;
     this.categoria = t.categoria ?? '';
@@ -151,7 +151,7 @@ export class EditorTransacao {
 
   salvarDados(): void {
     const t = this.transacao();
-    const dono = this.pessoas().find((p) => p.nome === t.pessoa);
+    const dono = this.pessoas().find((p) => p.id === t.pessoaId);
 
     // Monta o pedido SÓ com o que mudou (o PATCH não mexe no que não foi enviado)
     const pedido: EdicaoTransacao = {};
