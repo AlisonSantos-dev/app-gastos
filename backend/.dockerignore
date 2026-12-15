@@ -1,0 +1,5 @@
+# O que NÃO vai para dentro da imagem (deixa o build mais rápido e evita vazar arquivos)
+target/
+.idea/
+*.iml
+HELP.md

@@ -1,0 +1,46 @@
+# =====================================================================
+# Caddy: o "porteiro" do app em produção
+#
+# DOMINIO vem do .env:
+#   - na VPS:   DOMINIO=srv2118741.hstgr.cloud (ou o seu domínio)
+#               → o Caddy tira o certificado https sozinho e redireciona
+#                 o http para o https
+#   - no seu PC: sem DOMINIO, vale o padrão ":80" → http://localhost, sem https
+# =====================================================================
+
+{$DOMINIO::80} {
+	# Compacta as respostas (o app carrega mais rápido no celular)
+	encode zstd gzip
+
+	# A API: repassa para o backend, que está na rede interna do Docker
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# O app Angular: um "SPA". Qualquer rota que não é um arquivo
+	# (ex.: /inicio, /meus-meses/2026-12) devolve o index.html, e o
+	# Angular decide a tela.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Cabeçalhos de segurança
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# Cache: por padrão, o navegador sempre confere se mudou (index.html,
+	# ngsw.json, ngsw-worker.js, manifest...). Os .js e .css que o Angular
+	# gera com "hash" no nome (main-NRNBFFAU.js, chunk-DrDoecBG.js,
+	# styles-ZM3GI7IJ.css) nunca mudam: podem ficar guardados por 1 ano.
+	# (o ngsw-worker.js NÃO entra: senão o app instalado não se atualizaria)
+	header Cache-Control "no-cache"
+	@comHash path_regexp ^/(main|chunk|polyfills|styles)-[^/]+\.(js|css)$
+	header @comHash Cache-Control "public, max-age=31536000, immutable"
+}

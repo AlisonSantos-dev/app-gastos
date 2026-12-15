@@ -11,6 +11,9 @@ exports/
 *.xlsx
 *.xls
 *.csv
+# Cópias do banco (pg_dump): têm todos os dados
+*.dump
+backups/
 
 # ==========================================
 # Java / Maven
