@@ -20,6 +20,7 @@ interface ItemMenu {
 // Menu de quem administra (você)
 const MENU_ADMIN: ItemMenu[] = [
   { rotulo: 'Início', icone: '🏠', rota: '/inicio', pronto: true },
+  { rotulo: 'Dashboard', icone: '📈', rota: '/dashboard', pronto: true },
   { rotulo: 'Caixa', icone: '📥', rota: '/caixa', pronto: true },
   { rotulo: 'Cartão de crédito', icone: '💳', rota: '/transacoes', pronto: true },
   { rotulo: 'Conta corrente', icone: '🏦', rota: '/conta-corrente', pronto: true },
@@ -33,6 +34,7 @@ const MENU_ADMIN: ItemMenu[] = [
 const MENU_MEMBRO: ItemMenu[] = [
   { rotulo: 'Início', icone: '🏠', rota: '/inicio', pronto: true },
   { rotulo: 'Meus meses', icone: '📅', rota: '/meus-meses', pronto: true },
+  { rotulo: 'Dashboard', icone: '📈', rota: '/dashboard', pronto: true },
 ];
 
 @Component({

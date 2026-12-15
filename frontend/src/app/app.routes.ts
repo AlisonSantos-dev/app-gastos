@@ -6,6 +6,7 @@
  *   /esqueci-senha -> pede o link por e-mail (aberta)
  *   /definir-senha -> a tela do link do e-mail: cria a senha (aberta)
  *   /inicio        -> tela inicial (só logado)
+ *   /dashboard     -> os gráficos do mês (admin: todo mundo; membro: só o dele)
  *   /caixa         -> caixa de entrada (só ADMIN)
  *   /transacoes    -> "Cartão de crédito": as compras pelo mês da fatura (só ADMIN)
  *   /conta-corrente -> o extrato da conta corrente, só consulta (só ADMIN)
@@ -58,6 +59,12 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       { path: 'inicio', component: InicioPage, title: 'Início · App Gastos' },
+      {
+        // Sem o adminGuard: o membro também vê (o backend só devolve a parte dele)
+        path: 'dashboard',
+        title: 'Dashboard · App Gastos',
+        loadComponent: () => import('./pages/dashboard/dashboard-page').then((m) => m.DashboardPage),
+      },
       {
         path: 'caixa',
         canActivate: [adminGuard],

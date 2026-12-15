@@ -35,3 +35,12 @@ export function rotulo(competencia: string): string {
 function formatar(ano: number, mes: number): string {
   return `${ano}-${String(mes).padStart(2, '0')}`;
 }
+
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+/** Texto curto para os gráficos: "2027-01" vira "jan" (ou "jan/27", com o ano) */
+export function rotuloCurto(competencia: string, comAno = false): string {
+  const [ano, mes] = competencia.split('-').map(Number);
+  const nome = MESES_CURTOS[mes - 1];
+  return comAno ? `${nome}/${String(ano).slice(2)}` : nome;
+}
