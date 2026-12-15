@@ -165,7 +165,7 @@ public class PropagadorParcelas {
      * A descrição sem o número da parcela, normalizada.
      * "Dl *Hostingercombr 2/12" e "DL *HOSTINGERCOMBR 11/12" viram "DL *HOSTINGERCOMBR".
      */
-    static String descricaoBase(String descricao) {
+    public static String descricaoBase(String descricao) {
         String semNumero = NUMERO_DA_PARCELA.matcher(descricao == null ? "" : descricao).replaceFirst("");
         return Texto.normalizar(semNumero);
     }
