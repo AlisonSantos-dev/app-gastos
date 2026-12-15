@@ -1,0 +1,73 @@
+# =====================================================================
+# PRODUÇÃO: o app inteiro em containers
+#
+#   postgres  o banco (sem porta aberta para fora: só o backend fala com ele)
+#   backend   o Spring Boot
+#   caddy     o Angular + o https + o repasse do /api para o backend
+#
+# Subir:   docker compose -f docker-compose.prod.yml up -d --build
+# Parar:   docker compose -f docker-compose.prod.yml down
+# Logs:    docker compose -f docker-compose.prod.yml logs -f backend
+#
+# Usa o mesmo .env da raiz. O docker-compose.yml (só o banco, para
+# desenvolver) continua existindo e não se mistura com este: o "name"
+# abaixo separa os containers e os volumes.
+# =====================================================================
+
+name: app-gastos-prod
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: app-gastos-prod-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: app-gastos-prod-backend
+    restart: unless-stopped
+    # Todas as variáveis do .env (Pluggy, JWT, e-mail...)
+    env_file: .env
+    environment:
+      # Dentro da rede do Docker, o banco se chama "postgres" (o nome do serviço)
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      TZ: America/Sao_Paulo
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # O backend não precisa de mais que isso (a VPS tem 4 GB)
+    mem_limit: 768m
+
+  caddy:
+    build: ./frontend
+    container_name: app-gastos-prod-caddy
+    restart: unless-stopped
+    environment:
+      DOMINIO: ${DOMINIO:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # Os certificados https ficam guardados aqui (não somem ao recriar o container)
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - backend
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

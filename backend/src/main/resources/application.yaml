@@ -7,7 +7,8 @@ spring:
     import: optional:file:../.env[.properties]
 
   datasource:
-    url: jdbc:postgresql://localhost:${DB_PORT:5432}/${DB_NAME:appgastos}
+    # DB_HOST: "localhost" no seu PC; "postgres" dentro do Docker (docker-compose.prod.yml)
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:appgastos}
     username: ${DB_USER:appgastos}
     password: ${DB_PASSWORD}
 
@@ -51,6 +52,10 @@ spring:
 
 server:
   port: 8080
+  # Atrás do Caddy: o app confia no X-Forwarded-Proto/Host que ele manda.
+  # Assim o Spring sabe que o acesso foi por https no endereço público
+  # (sem isso, o CORS acharia que uma chamada do próprio app vem "de fora").
+  forward-headers-strategy: native
 
 management:
   endpoints:

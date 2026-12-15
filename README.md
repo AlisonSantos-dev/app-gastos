@@ -148,6 +148,19 @@ npx http-server dist/frontend/browser -p 4200 -P "http://localhost:4200?"
 
 Telas: login, início (painel do mês e "Sincronizar agora"), caixa de entrada, transações (edição, divisão e regras), fechamento (com cópia da conta para o WhatsApp), recebimentos, contestações e cadastros (pessoas, cartões e contas, regras, contas fixas, divisões e usuários). O **membro** vê o início com o último mês fechado e a área "Meus meses", com o detalhe de cada mês e o botão "Não é meu".
 
+### Rodar com Docker (como em produção)
+
+O app inteiro em containers: o banco, o backend e o **Caddy**, que serve o Angular, repassa o `/api` para o backend e cuida do https (certificado automático do Let's Encrypt).
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+- **No seu PC** (sem `DOMINIO` no `.env`): o app abre em `http://localhost`.
+- **Na VPS** (com `DOMINIO=seu.dominio` no `.env`): o app abre em `https://seu.dominio`, e o Caddy tira e renova o certificado sozinho.
+
+Ele usa o mesmo `.env` da raiz, e os containers e o banco ficam separados dos de desenvolvimento (`docker-compose.yml`).
+
 ## Endpoints
 
 | Método | Caminho | O que faz |
@@ -198,6 +211,7 @@ app-gastos/
 ├── frontend/            # App em Angular (PWA)
 ├── docs/                # Arquitetura, decisões e especificações
 ├── docker-compose.yml   # Banco de dados para desenvolvimento
+├── docker-compose.prod.yml  # Produção: banco + backend + Caddy (https)
 └── .env.example         # Modelo das variáveis de ambiente
 ```
 
