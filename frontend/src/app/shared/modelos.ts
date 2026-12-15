@@ -552,3 +552,63 @@ export interface InfoLinkSenha {
   tipo: 'CONVITE' | 'REDEFINICAO';
   expiraEm: string;
 }
+
+// ---------------------------------------------------------------- Etapa 36: dashboard
+
+/**
+ * DashboardResponse: GET /api/dashboard/{competencia}?pessoaId= (admin)
+ * e GET /api/eu/dashboard/{competencia} (membro).
+ * Compras do cartão, pelo mês da fatura (o mesmo critério do fechamento).
+ */
+export interface Dashboard {
+  competencia: string;
+  pessoaId: number | null;
+  total: number;
+  totalMesAnterior: number;
+  categorias: ValorCategoria[];
+  evolucao: ValorMes[];          // os 12 meses até a competência
+  porPessoa: ValorPessoa[];
+  porCartao: ValorCartao[];
+  comprometido: ValorMes[];      // os 12 meses seguintes
+  totalComprometido: number;
+  parceladas: CompraParcelada[];
+}
+
+export interface ValorCategoria {
+  categoria: string;
+  total: number;
+  totalMesAnterior: number;
+  quantidade: number;
+}
+
+export interface ValorMes {
+  competencia: string;
+  total: number;
+}
+
+export interface ValorPessoa {
+  pessoaId: number | null;  // null = sem dono
+  nome: string;
+  cor: string | null;
+  total: number;
+}
+
+export interface ValorCartao {
+  contaId: number | null;
+  conta: string | null;
+  cartao: string | null;    // os 4 últimos dígitos
+  total: number;
+}
+
+export interface CompraParcelada {
+  descricao: string;
+  pessoas: string;
+  conta: string | null;
+  cartao: string | null;
+  parcelaAtual: number;     // 0 = começa depois do mês escolhido
+  parcelaTotal: number;
+  valorParcela: number;
+  parcelasRestantes: number;
+  restante: number;
+  termina: string;          // "2027-08": o mês da fatura da última parcela
+}

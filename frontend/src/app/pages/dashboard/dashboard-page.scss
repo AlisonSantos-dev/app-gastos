@@ -1,0 +1,275 @@
+/* A cor das barras (a mesma "série 1" do gráfico de colunas) */
+:host {
+  --serie-1: #338ced;
+  display: block;
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espaco);
+  margin-bottom: var(--espaco);
+
+  p {
+    margin: 0;
+  }
+}
+
+/* Os filtros numa linha só, em cima de tudo */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.filtro-pessoa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--texto-suave);
+
+  select {
+    background: var(--superficie-2);
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    color: var(--texto);
+    font: inherit;
+    font-size: 15px;
+    padding: 8px 10px;
+  }
+}
+
+/* Enquanto busca o mês novo, o que está na tela fica "apagadinho" */
+.painel {
+  transition: opacity 0.15s;
+}
+
+.painel.atualizando {
+  opacity: 0.55;
+}
+
+/* ---------- Os três números ---------- */
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.numero {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--espaco);
+
+  small {
+    color: var(--texto-suave);
+    font-size: 13px;
+  }
+
+  .valor {
+    font-size: 28px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+}
+
+.variacao {
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+/* Gasto subiu = atenção; desceu = bom. Sempre com a seta e o texto, nunca só a cor */
+.variacao.sobe {
+  color: var(--erro);
+}
+
+.variacao.desce {
+  color: var(--sucesso);
+}
+
+/* ---------- Os cartões dos gráficos ---------- */
+
+.grade-cartoes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+
+  .cartao {
+    padding: var(--espaco);
+    min-width: 0;
+  }
+}
+
+/* Na tela grande: categorias à esquerda, os dois gráficos de colunas à
+   direita, e pessoas/cartões na largura toda embaixo */
+@media (min-width: 1000px) {
+  .grade-cartoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .c-categorias {
+    grid-row: span 2;
+  }
+
+  .c-pessoas {
+    grid-column: 1 / -1;
+  }
+}
+
+.duas-colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+@media (min-width: 700px) {
+  .duas-colunas:not(.uma) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+h2 {
+  font-size: 16px;
+}
+
+.legenda-cartao {
+  margin: -4px 0 8px;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+/* ---------- Barras horizontais (categorias, pessoas, cartões) ---------- */
+
+.barras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rotulo-linha,
+.sub-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rotulo-linha {
+  font-size: 14px;
+
+  .nome {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .valor-linha {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.sub-linha small {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.sub-linha small.sobe {
+  color: var(--erro);
+}
+
+.sub-linha small.desce {
+  color: var(--sucesso);
+}
+
+.trilho {
+  margin-top: 4px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--superficie-2);
+  overflow: hidden;
+}
+
+.trilho .barra {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 4px;
+  background: var(--serie-1);
+}
+
+.bolinha {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* ---------- Parceladas ---------- */
+
+.parceladas {
+  padding: var(--espaco);
+}
+
+.rolagem {
+  overflow-x: auto;
+}
+
+.parceladas .tabela {
+  min-width: 620px;
+
+  td {
+    vertical-align: top;
+  }
+
+  .descricao {
+    display: block;
+  }
+
+  td small {
+    display: block;
+    font-size: 12px;
+  }
+}
+
+.parcela {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.progresso {
+  display: block;
+  width: 64px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--superficie-2);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--serie-1);
+  }
+}
+
+@media (max-width: 600px) {
+  .numero .valor {
+    font-size: 24px;
+  }
+}

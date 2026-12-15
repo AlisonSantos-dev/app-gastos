@@ -1,0 +1,221 @@
+<!--
+  O Dashboard. De cima para baixo:
+    1. o título e os filtros (mês e, para o admin, a pessoa)
+    2. os três números do mês
+    3. categorias | evolução dos 12 meses
+    4. comprometido nos próximos meses | por pessoa e por cartão
+    5. as compras parceladas em andamento
+-->
+<header class="cabecalho">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="suave-texto">
+      Compras do cartão, pelo mês da fatura{{ auth.ehAdmin() ? '' : ' (só os meses já fechados)' }}.
+    </p>
+  </div>
+
+  <div class="filtros">
+    <app-seletor-mes [(competencia)]="competencia" />
+    @if (auth.ehAdmin()) {
+      <label class="filtro-pessoa">
+        <span>Pessoa</span>
+        <select [value]="pessoaId() ?? ''" (change)="escolherPessoa($any($event.target).value)">
+          <option value="">Todo mundo</option>
+          @for (p of pessoas(); track p.id) {
+            <option [value]="p.id">{{ p.nome }}</option>
+          }
+        </select>
+      </label>
+    }
+  </div>
+</header>
+
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+
+@if (semMesesPublicados()) {
+  <p class="cartao suave-texto">Ainda não tem nenhum mês fechado. O dashboard aparece assim que o primeiro mês for publicado.</p>
+} @else if (dados(); as d) {
+  <div class="painel" [class.atualizando]="carregando()">
+    <!-- 1. Os três números do mês -->
+    <section class="numeros">
+      <div class="cartao numero">
+        <small>Gastos em {{ rotulo(d.competencia) }}</small>
+        <strong class="valor">{{ d.total | currency: 'BRL' }}</strong>
+        @if (variacaoTotal(); as v) {
+          <span class="variacao" [class.sobe]="v.sobe" [class.desce]="!v.sobe">
+            <span aria-hidden="true">{{ v.sobe ? '▲' : '▼' }}</span>
+            {{ v.sobe ? 'mais' : 'menos' }} {{ v.texto }} que {{ mesAnteriorTexto() }}
+          </span>
+        } @else {
+          <span class="variacao">{{ d.totalMesAnterior | currency: 'BRL' }} em {{ mesAnteriorTexto() }}</span>
+        }
+      </div>
+
+      <div class="cartao numero">
+        <small>Já comprometido nos próximos 12 meses</small>
+        <strong class="valor">{{ d.totalComprometido | currency: 'BRL' }}</strong>
+        @if (proximaFatura(); as p) {
+          <span class="variacao">{{ p.total | currency: 'BRL' }} já na fatura de {{ rotuloCurto(p.competencia) }}</span>
+        }
+      </div>
+
+      <div class="cartao numero">
+        <small>Compras parceladas em andamento</small>
+        <strong class="valor">{{ d.parceladas.length }}</strong>
+        @if (d.parceladas.length > 0) {
+          <span class="variacao">a última termina em {{ rotulo(d.parceladas[d.parceladas.length - 1].termina) }}</span>
+        }
+      </div>
+    </section>
+
+    @if (vazio()) {
+      <p class="cartao suave-texto">Nenhuma compra neste mês{{ pessoaId() ? ' para esta pessoa' : '' }}.</p>
+    }
+
+    <div class="grade-cartoes">
+      <!-- 2. Categorias -->
+      <section class="cartao c-categorias">
+        <h2>Por categoria</h2>
+        <p class="legenda-cartao">Comparando com {{ mesAnteriorTexto() }}</p>
+        @if (categorias().length === 0) {
+          <p class="suave-texto">Sem compras no mês.</p>
+        }
+        <ul class="barras">
+          @for (l of categorias(); track l.chave) {
+            <li [title]="l.detalhe ?? ''">
+              <div class="rotulo-linha">
+                <span class="nome">{{ l.nome }}</span>
+                <span class="valor-linha">{{ l.valor | currency: 'BRL' }}</span>
+              </div>
+              <div class="trilho"><span class="barra" [style.width.%]="l.largura"></span></div>
+              <div class="sub-linha">
+                <small>{{ l.chave === '__outras' ? '' : l.detalhe }}</small>
+                @if (l.variacao; as v) {
+                  <small class="variacao" [class.sobe]="v.sobe" [class.desce]="!v.sobe">
+                    <span aria-hidden="true">{{ v.sobe ? '▲' : '▼' }}</span> {{ v.texto }}
+                  </small>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- 3. Evolução -->
+      <section class="cartao c-evolucao">
+        <h2>Últimos 12 meses</h2>
+        <p class="legenda-cartao">Toque numa coluna para ver aquele mês</p>
+        <app-grafico-colunas
+          [dados]="evolucao()"
+          [destaque]="competencia()"
+          [clicavel]="true"
+          descricao="Gastos dos últimos 12 meses"
+          (escolher)="competencia.set($event)"
+        />
+      </section>
+
+      <!-- 4. Comprometido -->
+      <section class="cartao c-comprometido">
+        <h2>Comprometido nos próximos meses</h2>
+        <p class="legenda-cartao">O que já está nas faturas futuras + as parcelas que ainda vão cair</p>
+        <app-grafico-colunas [dados]="comprometido()" [serie]="2" descricao="Valor comprometido nos próximos 12 meses" />
+      </section>
+
+      <!-- 5. Pessoas e cartões (lado a lado na tela grande) -->
+      <section class="cartao c-pessoas">
+        <div class="duas-colunas" [class.uma]="!mostrarPessoas()">
+          @if (mostrarPessoas()) {
+            <div>
+              <h2>Por pessoa</h2>
+              <ul class="barras">
+                @for (l of porPessoa(); track l.chave) {
+                  <li>
+                    <div class="rotulo-linha">
+                      <span class="nome">
+                        <span class="bolinha" [style.background]="l.cor ?? 'var(--texto-suave)'" aria-hidden="true"></span>
+                        {{ l.nome }}
+                      </span>
+                      <span class="valor-linha">{{ l.valor | currency: 'BRL' }}</span>
+                    </div>
+                    <div class="trilho"><span class="barra" [style.width.%]="l.largura"></span></div>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <div>
+            <h2>Por cartão</h2>
+            @if (porCartao().length === 0) {
+              <p class="suave-texto">Sem compras no mês.</p>
+            }
+            <ul class="barras">
+              @for (l of porCartao(); track l.chave) {
+                <li>
+                  <div class="rotulo-linha">
+                    <span class="nome">{{ l.nome }} <small class="suave-texto">{{ l.detalhe }}</small></span>
+                    <span class="valor-linha">{{ l.valor | currency: 'BRL' }}</span>
+                  </div>
+                  <div class="trilho"><span class="barra" [style.width.%]="l.largura"></span></div>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 6. Parceladas -->
+    <section class="cartao parceladas">
+      <h2>Compras parceladas em andamento</h2>
+      <p class="legenda-cartao">Da que termina primeiro para a última</p>
+      @if (d.parceladas.length === 0) {
+        <p class="suave-texto">Nenhuma compra parcelada com parcelas depois de {{ rotulo(d.competencia).toLowerCase() }}.</p>
+      } @else {
+        <div class="rolagem">
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th>Compra</th>
+                <th>Cartão</th>
+                <th>Parcela</th>
+                <th class="num">Por mês</th>
+                <th class="num">Falta</th>
+                <th>Termina</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of d.parceladas; track $index) {
+                <tr>
+                  <td>
+                    <span class="descricao">{{ c.descricao }}</span>
+                    @if (auth.ehAdmin()) {
+                      <small class="suave-texto">{{ c.pessoas }}</small>
+                    }
+                  </td>
+                  <td class="suave-texto">{{ c.cartao ? 'final ' + c.cartao : (c.conta ?? '') }}</td>
+                  <td>
+                    <span class="parcela">{{ c.parcelaAtual === 0 ? 'começa depois' : c.parcelaAtual + '/' + c.parcelaTotal }}</span>
+                    <span class="progresso" aria-hidden="true">
+                      <span [style.width.%]="progresso(c.parcelaAtual, c.parcelaTotal)"></span>
+                    </span>
+                  </td>
+                  <td class="num">{{ c.valorParcela | currency: 'BRL' }}</td>
+                  <td class="num">
+                    {{ c.restante | currency: 'BRL' }}
+                    <small class="suave-texto">{{ c.parcelasRestantes }}x</small>
+                  </td>
+                  <td>{{ rotuloCurto(c.termina, true) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
+} @else if (!erro()) {
+  <p class="suave-texto">Carregando...</p>
+}
