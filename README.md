@@ -1,8 +1,10 @@
 # App de Gastos
 
+[![CI](https://github.com/AlisonSantos-dev/app-gastos/actions/workflows/ci.yml/badge.svg)](https://github.com/AlisonSantos-dev/app-gastos/actions/workflows/ci.yml)
+
 Aplicativo para controle de gastos familiares com **Open Finance**. Ele importa automaticamente as compras dos cartões e contas, ajuda a identificar e destinar cada compra para a pessoa certa, fecha o mês com o total de cada pessoa conferido contra as faturas e controla os recebimentos.
 
-> 🚧 **Em desenvolvimento.** Acompanhe o progresso pelo roteiro abaixo e pelas [releases](../../releases).
+> ✅ **Em produção desde a v1.0.0.** Os próximos passos estão no roteiro abaixo e nas [releases](../../releases).
 
 ## O problema
 
@@ -225,7 +227,7 @@ app-gastos/
 - [x] **Fase 3:** Divisões, contas fixas e fechamento do mês · `v0.3.0`
 - [x] **Fase 4:** Usuários, perfis e segurança · `v0.4.0`
 - [x] **Fase 5:** Frontend em Angular · `v0.5.0`
-- [ ] **Fase 6:** Automação e deploy · `v1.0.0`
+- [x] **Fase 6:** Automação e deploy · `v1.0.0`
 - [ ] **Fase 7:** Dashboard · `v1.1.0`
 - [ ] **Fase 8:** MCP e recursos de IA · `v1.2.0`
 

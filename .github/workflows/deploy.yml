@@ -1,0 +1,71 @@
+# Deploy: publica a main na VPS. Só roda quando você clica em
+# "Run workflow" (Actions > Deploy), e só depois de o CI passar.
+#
+# Secrets necessários (Settings > Secrets and variables > Actions):
+#   VPS_HOST         o nome da VPS (o mesmo do DOMINIO)
+#   VPS_USER         o usuário do SSH
+#   VPS_SSH_KEY      a chave PRIVADA de deploy (só do GitHub, sem passphrase)
+#   VPS_KNOWN_HOSTS  a "identidade" da VPS (saída do ssh-keyscan)
+#
+# Na VPS, a chave de deploy está presa a UM comando (forced command no
+# authorized_keys): git pull + scripts/deploy.sh. Mesmo que vaze, ela não
+# abre um terminal: só consegue publicar a main.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nunca dois deploys ao mesmo tempo (o segundo espera o primeiro)
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+jobs:
+  testes:
+    name: Testes
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Publicar na VPS
+    needs: testes
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: producao
+    steps:
+      - name: Preparar a chave SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # O comando que roda lá é o do authorized_keys (git pull + deploy.sh);
+      # StrictHostKeyChecking=yes: só conecta se a VPS for mesmo a VPS
+      - name: Atualizar o app na VPS
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USUARIO: ${{ secrets.VPS_USER }}
+        run: >
+          ssh -i ~/.ssh/deploy
+          -o IdentitiesOnly=yes
+          -o StrictHostKeyChecking=yes
+          "$USUARIO@$HOST"
+
+      - name: Conferir o site no ar
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+        run: >
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors
+          -o /dev/null -w "https://<VPS>/ respondeu HTTP %{http_code}\n"
+          "https://$HOST/"
+
+      - name: Apagar a chave do runner
+        if: always()
+        run: rm -f ~/.ssh/deploy
