@@ -161,6 +161,8 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 Ele usa o mesmo `.env` da raiz, e os containers e o banco ficam separados dos de desenvolvimento (`docker-compose.yml`).
 
+Deploy na VPS, atualização, backup diário e restauração: [docs/deploy.md](docs/deploy.md).
+
 ## Endpoints
 
 | Método | Caminho | O que faz |
