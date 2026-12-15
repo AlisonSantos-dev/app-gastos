@@ -1,0 +1,77 @@
+# CI: confere todo PR (e todo push na main) antes de ele virar produção.
+#
+# Três conferências, rodando em paralelo:
+#  - backend:  todos os testes (unitários + integração com Testcontainers)
+#  - frontend: o build de produção do Angular
+#  - caddy:    a sintaxe do Caddyfile
+#
+# "workflow_call" deixa o Deploy reaproveitar este mesmo arquivo: nada vai
+# para a VPS sem passar por aqui.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # "bash ./mvnw" em vez de "./mvnw": o arquivo vem do Windows sem a
+      # permissão de execução do Linux
+      - name: Testes
+        run: bash ./mvnw -B test
+
+  frontend:
+    name: Frontend (build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Dependências
+        run: npm ci
+
+      - name: Build de produção
+        run: npx ng build
+
+  caddy:
+    name: Caddyfile (validação)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validar o Caddyfile
+        run: >
+          docker run --rm
+          -v "$PWD/frontend/Caddyfile:/etc/caddy/Caddyfile:ro"
+          caddy:2-alpine
+          caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

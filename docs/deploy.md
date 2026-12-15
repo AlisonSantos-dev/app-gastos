@@ -40,15 +40,44 @@ internet ──443/80──► Caddy (https + Angular) ──/api──► backe
 
 ## Atualizar o app (nova versão)
 
-Na VPS, dentro de `~/app-gastos`:
+O caminho normal é pelo **GitHub Actions**:
+
+1. O PR passa no **CI** (testes do backend, build do Angular e validação do Caddyfile) e é mergeado na `main`.
+2. Quando quiser publicar: GitHub → **Actions** → **Deploy** → **Run workflow** (branch `main`).
+3. O workflow roda o CI de novo e, se passar, entra na VPS e executa `git pull` + `scripts/deploy.sh`:
+   backup na hora → `up -d --build` → espera o backend ficar `healthy` → limpa imagens antigas.
+4. No fim, ele confere se o site responde por https.
+
+O merge **não** publica sozinho: você escolhe a hora (por exemplo, nunca no meio do fechamento do mês).
+O Flyway aplica as migrations novas quando o backend sobe.
+
+Na mão, pela VPS (dá no mesmo):
 
 ```bash
-git pull
-docker compose -f docker-compose.prod.yml up -d --build
+cd ~/app-gastos && git pull --ff-only && bash scripts/deploy.sh
 ```
 
-O Flyway aplica as migrations novas quando o backend sobe. Antes de uma versão com migration,
-vale rodar um backup na hora: `bash scripts/backup.sh`.
+**Voltar uma versão:** o jeito seguro é desfazer pelo git (um PR com `git revert` do que deu problema)
+e rodar o Deploy de novo. Se uma migration já rodou, o banco não volta sozinho: aí é caso de restaurar
+o backup que o próprio deploy fez antes de publicar (ver "Restaurar").
+
+### A chave de deploy
+
+O GitHub entra na VPS com uma chave **só dele** (sem passphrase, guardada nos *Secrets* do repositório).
+No `~/.ssh/authorized_keys` da VPS, essa chave está presa a um único comando:
+
+```
+command="cd /home/<usuario>/app-gastos && git pull --ff-only && bash scripts/deploy.sh",restrict ssh-ed25519 AAAA... github-actions-deploy
+```
+
+- `command="..."`: seja lá o que o cliente peça, o SSH só roda isso.
+- `restrict`: sem terminal, sem túnel, sem cópia de arquivo.
+
+Se a chave vazar, o máximo que ela faz é publicar a `main` (que já é pública). Para trocar: gerar outra,
+atualizar o secret `VPS_SSH_KEY` e a linha do `authorized_keys`.
+
+Secrets do repositório (Settings → Secrets and variables → Actions): `VPS_HOST`, `VPS_USER`,
+`VPS_SSH_KEY` e `VPS_KNOWN_HOSTS` (saída de `ssh-keyscan -t ed25519 <VPS>`).
 
 ## Comandos do dia a dia
 
