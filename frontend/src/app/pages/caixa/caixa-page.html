@@ -134,15 +134,16 @@
 
       <!-- coluna 5: editar e confirmar -->
       <div class="acoes-item">
-        <!-- routerLink com queryParams: abre /transacoes?texto=... já filtrado -->
-        <a
+        <!-- Abre o editor aqui mesmo, numa gaveta (sem sair da caixa) -->
+        <button
+          type="button"
           class="botao discreto editar"
-          routerLink="/transacoes"
-          [queryParams]="{ texto: textoBusca(item) }"
-          title="Dar nome, dividir ou criar regra"
+          [disabled]="abrindo() === item.id"
+          title="Dar nome, categoria, dividir ou criar regra"
+          (click)="abrirEditor(item)"
         >
-          ✏️ Editar
-        </a>
+          {{ abrindo() === item.id ? 'Abrindo...' : '✏️ Editar' }}
+        </button>
         <button
           type="button"
           class="botao discreto confirmar"
@@ -166,5 +167,18 @@
     <button type="button" class="botao discreto" (click)="carregarMais()">
       Carregar mais ({{ itens().length }} de {{ totalElementos() }})
     </button>
+  </div>
+}
+
+<!-- O editor, numa gaveta por cima da lista (o fundo escuro fecha ao tocar) -->
+@if (editando(); as t) {
+  <div class="gaveta-fundo" (click)="fecharEditor()" aria-hidden="true"></div>
+  <div class="gaveta" role="dialog" aria-modal="true" aria-label="Editar compra">
+    <app-editor-transacao
+      [transacao]="t"
+      [pessoas]="pessoas()"
+      (alterou)="aoAlterar($event)"
+      (fechar)="fecharEditor()"
+    />
   </div>
 }

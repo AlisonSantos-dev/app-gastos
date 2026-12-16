@@ -39,10 +39,17 @@ export class TransacaoService {
     if (filtro.contaId) params = params.set('contaId', filtro.contaId);
     if (filtro.tipoConta) params = params.set('tipoConta', filtro.tipoConta);
     if (filtro.competencia) params = params.set('competencia', filtro.competencia);
+    if (filtro.categoria) params = params.set('categoria', filtro.categoria);
+    if (filtro.semCategoria) params = params.set('semCategoria', true);
     return this.http.get<Pagina<Transacao>>(this.url, { params });
   }
 
   /** PATCH /api/transacoes/{id}: muda só os campos enviados */
+  /** Uma transação só, pelo id (o editor da Caixa) */
+  buscar(id: number): Observable<Transacao> {
+    return this.http.get<Transacao>(`${this.url}/${id}`);
+  }
+
   editar(id: number, pedido: EdicaoTransacao): Observable<ResultadoEdicao> {
     return this.http.patch<ResultadoEdicao>(`${this.url}/${id}`, pedido);
   }

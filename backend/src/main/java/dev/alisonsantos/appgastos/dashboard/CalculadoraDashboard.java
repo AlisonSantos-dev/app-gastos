@@ -42,6 +42,12 @@ public class CalculadoraDashboard {
      * @param pessoaId    só a parte desta pessoa (null = todo mundo)
      */
     public DashboardResponse calcular(List<ParteGasto> partes, YearMonth referencia, Long pessoaId) {
+        return calcular(partes, referencia, pessoaId, false);
+    }
+
+    /** @param faturaAberta alguma fatura do mês ainda está recebendo compras */
+    public DashboardResponse calcular(List<ParteGasto> partes, YearMonth referencia, Long pessoaId,
+                                      boolean faturaAberta) {
         List<ParteGasto> consideradas = pessoaId == null ? partes
                 : partes.stream().filter(p -> pessoaId.equals(p.pessoaId())).toList();
 
@@ -54,6 +60,7 @@ public class CalculadoraDashboard {
         return new DashboardResponse(
                 referencia,
                 pessoaId,
+                faturaAberta,
                 somarPartes(doMes),
                 somarPartes(doAnterior),
                 categorias(doMes, doAnterior),

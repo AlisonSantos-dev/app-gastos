@@ -14,7 +14,8 @@
  * é da TELA: o que mostrar, em que ordem, e o texto de cada número.
  */
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { AreaMembroService } from '../../servicos/area-membro.service';
@@ -27,6 +28,9 @@ import { Dashboard, Pessoa, ValorCategoria, ValorMes } from '../../shared/modelo
 
 /** Quantas categorias aparecem; o resto vira "Outras" */
 const MAX_CATEGORIAS = 8;
+
+/** O nome que o backend dá às compras sem categoria */
+const SEM_CATEGORIA = 'Sem categoria';
 
 /** Uma linha das barras horizontais (categorias, pessoas, cartões) */
 interface LinhaBarra {
@@ -47,7 +51,7 @@ interface Variacao {
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [CurrencyPipe, SeletorMes, GraficoColunas],
+  imports: [CurrencyPipe, NgTemplateOutlet, RouterLink, SeletorMes, GraficoColunas],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })
@@ -175,6 +179,28 @@ export class DashboardPage {
   // Para o template
   protected readonly rotulo = rotulo;
   protected readonly rotuloCurto = rotuloCurto;
+
+  /**
+   * O clique numa categoria (só o admin): abre o "Cartão de crédito" já
+   * filtrado pelo mês, pela categoria e, se tiver, pela pessoa.
+   * "Outras" junta várias categorias, então não tem link.
+   */
+  linkCategoria(l: LinhaBarra): Record<string, string> | null {
+    if (!this.auth.ehAdmin() || l.chave === '__outras') {
+      return null;
+    }
+    const params: Record<string, string> = { mes: this.competencia() };
+    if (l.chave === SEM_CATEGORIA) {
+      params['semCategoria'] = 'true';
+    } else {
+      params['categoria'] = l.chave;
+    }
+    const pessoa = this.pessoaId();
+    if (pessoa !== null) {
+      params['pessoa'] = String(pessoa);
+    }
+    return params;
+  }
 
   progresso(atual: number, total: number): number {
     return total > 0 ? (atual / total) * 100 : 0;

@@ -11,6 +11,8 @@ import java.util.List;
  * critério do fechamento). Com uma pessoa escolhida, cada valor é só a
  * parte dela (as divisões já repartidas).
  *
+ * @param faturaAberta  alguma fatura do mês ainda está aberta (as compras continuam
+ *                      chegando: o total e a comparação são "até agora")
  * @param evolucao      os 12 meses até a competência (o mais antigo primeiro)
  * @param comprometido  os 12 meses seguintes: o que já está lançado nas
  *                      faturas futuras + as parcelas que ainda vão cair
@@ -18,6 +20,7 @@ import java.util.List;
 public record DashboardResponse(
         YearMonth competencia,
         Long pessoaId,
+        boolean faturaAberta,
         BigDecimal total,
         BigDecimal totalMesAnterior,
         List<ValorCategoria> categorias,

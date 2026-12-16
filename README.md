@@ -148,7 +148,7 @@ ng build
 npx http-server dist/frontend/browser -p 4200 -P "http://localhost:4200?"
 ```
 
-Telas: login, início (painel do mês e "Sincronizar agora"), caixa de entrada, transações (edição, divisão e regras), fechamento (com cópia da conta para o WhatsApp), recebimentos, contestações e cadastros (pessoas, cartões e contas, regras, contas fixas, divisões e usuários). O **membro** vê o início com o último mês fechado e a área "Meus meses", com o detalhe de cada mês e o botão "Não é meu".
+Telas: login, início (painel do mês e "Sincronizar agora"), dashboard (categorias, evolução de 12 meses, comprometido, pessoas, cartões e parcelas), caixa de entrada (com o editor na própria tela: nome, categoria, dono, divisão e regra), transações (edição, divisão e regras), fechamento (com cópia da conta para o WhatsApp), recebimentos, contestações e cadastros (pessoas, cartões e contas, regras, contas fixas, divisões e usuários). O **membro** vê o início com o último mês fechado, o próprio dashboard e a área "Meus meses", com o detalhe de cada mês e o botão "Não é meu".
 
 ### Rodar com Docker (como em produção)
 
@@ -205,7 +205,11 @@ Deploy na VPS, atualização, backup diário e restauração: [docs/deploy.md](d
 
 Todas as rotas, menos o login e o `/actuator/health`, exigem o token. As rotas `/api/eu` são de qualquer usuário logado (cada um vê só o que é seu); as outras, só do administrador.
 
-Filtros de `/api/transacoes`: `contaId`, `cartao`, `faturaId`, `tipo`, `somenteGastos`, `de`, `ate`, `texto`, `pagina` e `tamanho`.
+Filtros de `/api/transacoes`: `contaId`, `cartao`, `faturaId`, `tipo`, `somenteGastos`, `de`, `ate`, `texto`, `pessoaId`, `tipoConta`, `competencia`, `categoria`, `semCategoria`, `pagina` e `tamanho`.
+
+Uma transação só: `GET /api/transacoes/{id}` (o editor que abre na caixa de entrada).
+
+Dashboard: `GET /api/dashboard/{competencia}?pessoaId=` (admin, ao vivo) e `GET /api/eu/dashboard/{competencia}` (membro, só os meses publicados).
 
 ## Estrutura do repositório
 
@@ -228,7 +232,7 @@ app-gastos/
 - [x] **Fase 4:** Usuários, perfis e segurança · `v0.4.0`
 - [x] **Fase 5:** Frontend em Angular · `v0.5.0`
 - [x] **Fase 6:** Automação e deploy · `v1.0.0`
-- [ ] **Fase 7:** Dashboard · `v1.1.0`
+- [x] **Fase 7:** Dashboard · `v1.1.0`
 - [ ] **Fase 8:** MCP e recursos de IA · `v1.2.0`
 
 ## Privacidade
