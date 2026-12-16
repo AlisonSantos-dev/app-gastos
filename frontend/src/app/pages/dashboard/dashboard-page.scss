@@ -273,3 +273,32 @@ h2 {
     font-size: 24px;
   }
 }
+
+/* A categoria clicável (só o admin): leva para o "Cartão de crédito" filtrado */
+.linha-link {
+  display: block;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--superficie-2);
+    outline: none;
+  }
+}
+
+/* O selo "fatura aberta" (o mesmo amarelo da tela do cartão) */
+.selo-aberta {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--alerta);
+  font-size: 11px;
+  font-weight: 600;
+}

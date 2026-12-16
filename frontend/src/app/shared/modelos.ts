@@ -168,6 +168,8 @@ export interface FiltroTransacoes {
   contaId?: number | null;  // só de um cartão (a conta: Nubank, Santander...)
   tipoConta?: 'CARTAO_CREDITO' | 'CORRENTE'; // nunca os dois misturados
   competencia?: string;     // "2027-01": o mês da FATURA (vencimento), não o da compra
+  categoria?: string | null; // só desta categoria (o clique no Dashboard)
+  semCategoria?: boolean;    // só as que ainda não têm categoria
 }
 
 /**
@@ -563,6 +565,7 @@ export interface InfoLinkSenha {
 export interface Dashboard {
   competencia: string;
   pessoaId: number | null;
+  faturaAberta: boolean;         // alguma fatura do mês ainda recebe compras: total "até agora"
   total: number;
   totalMesAnterior: number;
   categorias: ValorCategoria[];

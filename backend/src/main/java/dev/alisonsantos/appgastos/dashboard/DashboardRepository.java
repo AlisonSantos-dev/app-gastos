@@ -34,6 +34,17 @@ public interface DashboardRepository extends Repository<Transacao, Long> {
             """)
     List<Transacao> comprasDasFaturas(@Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim);
 
+    /** Alguma fatura que vence no período ainda está aberta (prevista, sem o total do banco)? */
+    @Query("""
+            SELECT CASE WHEN COUNT(f) > 0 THEN true ELSE false END
+            FROM Fatura f
+            WHERE f.pluggyBillId IS NULL
+              AND f.status = dev.alisonsantos.appgastos.fatura.StatusFatura.ABERTA
+              AND f.dataVencimento >= :inicio
+              AND f.dataVencimento < :fim
+            """)
+    boolean temFaturaAberta(@Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim);
+
     /**
      * A área do membro: as linhas do CARTÃO da pessoa nos meses PUBLICADOS.
      * Igual à área do membro, ele só vê a foto congelada do fechamento.

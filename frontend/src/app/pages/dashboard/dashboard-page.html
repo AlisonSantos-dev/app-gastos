@@ -41,13 +41,26 @@
     <!-- 1. Os três números do mês -->
     <section class="numeros">
       <div class="cartao numero">
-        <small>Gastos em {{ rotulo(d.competencia) }}</small>
+        <small>
+          Gastos em {{ rotulo(d.competencia) }}
+          @if (d.faturaAberta) {
+            <span class="selo-aberta" title="As compras ainda estão chegando a cada sincronização">fatura aberta</span>
+          }
+        </small>
         <strong class="valor">{{ d.total | currency: 'BRL' }}</strong>
         @if (variacaoTotal(); as v) {
-          <span class="variacao" [class.sobe]="v.sobe" [class.desce]="!v.sobe">
-            <span aria-hidden="true">{{ v.sobe ? '▲' : '▼' }}</span>
-            {{ v.sobe ? 'mais' : 'menos' }} {{ v.texto }} que {{ mesAnteriorTexto() }}
-          </span>
+          @if (d.faturaAberta) {
+            <!-- Mês pela metade: sem vermelho/verde, só a informação -->
+            <span class="variacao">
+              até agora: {{ v.sobe ? 'mais' : 'menos' }} {{ v.texto }} que {{ mesAnteriorTexto() }}
+              ({{ d.totalMesAnterior | currency: 'BRL' }})
+            </span>
+          } @else {
+            <span class="variacao" [class.sobe]="v.sobe" [class.desce]="!v.sobe">
+              <span aria-hidden="true">{{ v.sobe ? '▲' : '▼' }}</span>
+              {{ v.sobe ? 'mais' : 'menos' }} {{ v.texto }} que {{ mesAnteriorTexto() }}
+            </span>
+          }
         } @else {
           <span class="variacao">{{ d.totalMesAnterior | currency: 'BRL' }} em {{ mesAnteriorTexto() }}</span>
         }
@@ -78,29 +91,45 @@
       <!-- 2. Categorias -->
       <section class="cartao c-categorias">
         <h2>Por categoria</h2>
-        <p class="legenda-cartao">Comparando com {{ mesAnteriorTexto() }}</p>
+        <p class="legenda-cartao">
+          Comparando com {{ mesAnteriorTexto() }}{{ d.faturaAberta ? ' (fatura aberta: os números são até agora)' : '' }}.
+          @if (auth.ehAdmin()) {
+            Toque numa categoria para ver as compras.
+          }
+        </p>
         @if (categorias().length === 0) {
           <p class="suave-texto">Sem compras no mês.</p>
         }
         <ul class="barras">
           @for (l of categorias(); track l.chave) {
             <li [title]="l.detalhe ?? ''">
-              <div class="rotulo-linha">
-                <span class="nome">{{ l.nome }}</span>
-                <span class="valor-linha">{{ l.valor | currency: 'BRL' }}</span>
-              </div>
-              <div class="trilho"><span class="barra" [style.width.%]="l.largura"></span></div>
-              <div class="sub-linha">
-                <small>{{ l.chave === '__outras' ? '' : l.detalhe }}</small>
-                @if (l.variacao; as v) {
-                  <small class="variacao" [class.sobe]="v.sobe" [class.desce]="!v.sobe">
-                    <span aria-hidden="true">{{ v.sobe ? '▲' : '▼' }}</span> {{ v.texto }}
-                  </small>
-                }
-              </div>
+              @if (linkCategoria(l); as params) {
+                <a class="linha-link" routerLink="/transacoes" [queryParams]="params">
+                  <ng-container *ngTemplateOutlet="linhaCategoria; context: { $implicit: l }" />
+                </a>
+              } @else {
+                <ng-container *ngTemplateOutlet="linhaCategoria; context: { $implicit: l }" />
+              }
             </li>
           }
         </ul>
+
+        <!-- O "molde" de uma linha de categoria (usado com e sem link) -->
+        <ng-template #linhaCategoria let-l>
+          <div class="rotulo-linha">
+            <span class="nome">{{ l.nome }}</span>
+            <span class="valor-linha">{{ l.valor | currency: 'BRL' }}</span>
+          </div>
+          <div class="trilho"><span class="barra" [style.width.%]="l.largura"></span></div>
+          <div class="sub-linha">
+            <small>{{ l.chave === '__outras' ? '' : l.detalhe }}</small>
+            @if (l.variacao; as v) {
+              <small class="variacao" [class.sobe]="v.sobe && !d.faturaAberta" [class.desce]="!v.sobe && !d.faturaAberta">
+                <span aria-hidden="true">{{ v.sobe ? '▲' : '▼' }}</span> {{ v.texto }}
+              </small>
+            }
+          </div>
+        </ng-template>
       </section>
 
       <!-- 3. Evolução -->

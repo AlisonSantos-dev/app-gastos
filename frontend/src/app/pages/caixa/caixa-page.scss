@@ -257,3 +257,34 @@
     margin-left: 0;
   }
 }
+
+/* ---------- O editor numa gaveta (Etapa 37) ---------- */
+
+.gaveta-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.gaveta {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  width: min(480px, 100%);
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--fundo);
+  border-left: 1px solid var(--borda);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4);
+}
+
+/* No celular, a gaveta ocupa a tela inteira (respeitando o "notch" do iPhone) */
+@media (max-width: 640px) {
+  .gaveta {
+    border-left: none;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+  }
+}

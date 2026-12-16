@@ -45,6 +45,15 @@ class CalculadoraDashboardTest {
     }
 
     @Test
+    @DisplayName("Fatura aberta: o aviso vai na resposta (o total é \"até agora\")")
+    void faturaAberta() {
+        List<ParteGasto> partes = List.of(avista(JANEIRO, ALISON, "Mercado", "200.00"));
+
+        assertThat(calculadora.calcular(partes, JANEIRO, null, true).faturaAberta()).isTrue();
+        assertThat(calculadora.calcular(partes, JANEIRO, null).faturaAberta()).isFalse();
+    }
+
+    @Test
     @DisplayName("Categorias do maior para o menor, comparando com o mês anterior; sem categoria vira \"Sem categoria\"")
     void categorias() {
         List<ParteGasto> partes = List.of(

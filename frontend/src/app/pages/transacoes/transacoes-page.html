@@ -47,6 +47,14 @@
   </div>
 }
 
+<!-- Veio do Dashboard: a categoria escolhida, com o ✕ para tirar o filtro -->
+@if (filtroCategoria() || filtroSemCategoria()) {
+  <p class="filtro-categoria">
+    Categoria: <strong>{{ filtroSemCategoria() ? 'Sem categoria' : filtroCategoria() }}</strong>
+    <button type="button" class="botao discreto pequeno" (click)="limparCategoria()" aria-label="Tirar o filtro de categoria">✕</button>
+  </p>
+}
+
 <form class="filtros cartao" (ngSubmit)="buscar()">
   <div class="campo texto">
     <label for="texto">Buscar</label>

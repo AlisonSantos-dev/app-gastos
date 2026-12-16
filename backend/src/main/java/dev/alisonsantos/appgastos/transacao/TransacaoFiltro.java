@@ -20,6 +20,8 @@ import java.time.LocalDate;
  * @param pessoaId      só as de uma pessoa (dona da compra ou com uma parte na divisão)
  * @param tipoConta     só do cartão de crédito ou só da conta corrente (nunca misturados na tela)
  * @param competencia   só as da fatura que vence neste mês (ex.: 2027-01 = compras de dezembro)
+ * @param categoria     só as desta categoria (ex.: "Mercado"), sem diferenciar maiúsculas
+ * @param semCategoria  só as que ainda não têm categoria (o "Sem categoria" do dashboard)
  */
 public record TransacaoFiltro(
         Long contaId,
@@ -32,6 +34,8 @@ public record TransacaoFiltro(
         String texto,
         Long pessoaId,
         TipoConta tipoConta,
-        YearMonth competencia
+        YearMonth competencia,
+        String categoria,
+        boolean semCategoria
 ) {
 }

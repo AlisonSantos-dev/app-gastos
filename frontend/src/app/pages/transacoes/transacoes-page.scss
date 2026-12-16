@@ -308,3 +308,16 @@
   cursor: default;
   grid-template-columns: 70px minmax(0, 1fr) auto;
 }
+
+/* O filtro de categoria que veio do Dashboard */
+.filtro-categoria {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+
+  strong {
+    color: var(--texto);
+  }
+}

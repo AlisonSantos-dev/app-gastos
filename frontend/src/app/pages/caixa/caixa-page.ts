@@ -14,12 +14,20 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 
 import { CaixaService } from '../../servicos/caixa.service';
 import { PessoaService } from '../../servicos/pessoa.service';
+import { TransacaoService } from '../../servicos/transacao.service';
 import { ChipPessoa } from '../../shared/componentes/chip-pessoa/chip-pessoa';
-import { ItemCaixa, MotivoPendencia, Pessoa, ResultadoConfirmacao, ResumoCaixa } from '../../shared/modelos';
+import { AvisoAlteracao, EditorTransacao } from '../transacoes/editor-transacao/editor-transacao';
+import {
+  ItemCaixa,
+  MotivoPendencia,
+  Pessoa,
+  ResultadoConfirmacao,
+  ResumoCaixa,
+  Transacao,
+} from '../../shared/modelos';
 
 /** Os filtros (abas) do topo */
 interface Filtro {
@@ -31,13 +39,16 @@ const TAMANHO_PAGINA = 50;
 
 @Component({
   selector: 'app-caixa-page',
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, ChipPessoa],
+  imports: [CurrencyPipe, DatePipe, FormsModule, ChipPessoa, EditorTransacao],
   templateUrl: './caixa-page.html',
   styleUrl: './caixa-page.scss',
+  // A tecla Esc fecha o editor (em qualquer lugar da página)
+  host: { '(document:keydown.escape)': 'fecharEditor()' },
 })
 export class CaixaPage {
   private readonly caixaService = inject(CaixaService);
   private readonly pessoaService = inject(PessoaService);
+  private readonly transacaoService = inject(TransacaoService);
 
   readonly filtros: Filtro[] = [
     { motivo: null, rotulo: 'Todas' },
@@ -61,6 +72,16 @@ export class CaixaPage {
   readonly ocupados = signal<Set<number>>(new Set());
   /** A mensagem verde (ou amarela) que aparece depois de uma ação */
   readonly mensagem = signal<{ texto: string; tipo: 'ok' | 'aviso' } | null>(null);
+
+  /**
+   * O EDITOR NA PRÓPRIA CAIXA (Etapa 37): o mesmo da tela "Cartão de
+   * crédito" (nome, categoria, dono, divisão e regra), aberto numa gaveta
+   * do lado direito (no celular, a tela inteira). Assim dá para dar o nome
+   * de verdade ("Vestido") e criar a regra sem sair da conciliação.
+   */
+  readonly editando = signal<Transacao | null>(null);
+  /** A compra que está abrindo no editor (para o botão mostrar "Abrindo...") */
+  readonly abrindo = signal<number | null>(null);
 
   /** Data do "confirmar tudo até", no formato do <input type="date">: "2026-10-31" */
   dataLimite = '';
@@ -230,12 +251,46 @@ export class CaixaPage {
 
   // ======================================================= apoio para o HTML
 
+  // ---------------------------------------------------------------- o editor
+
+  /** Abre o editor com a compra completa (a lista da caixa traz só o resumo) */
+  abrirEditor(item: ItemCaixa): void {
+    this.abrindo.set(item.id);
+    this.transacaoService.buscar(item.id).subscribe({
+      next: (t) => {
+        this.abrindo.set(null);
+        this.editando.set(t);
+      },
+      error: () => {
+        this.abrindo.set(null);
+        this.mostrar('Não consegui abrir a compra. Tente de novo.', 'aviso');
+      },
+    });
+  }
+
+  fecharEditor(): void {
+    this.editando.set(null);
+  }
+
   /**
-   * O texto usado para abrir esta compra na tela de Transações:
-   * a descrição do banco sem o número da parcela ("Dl *Hostinger 1/12" vira "Dl *Hostinger").
+   * O editor salvou alguma coisa: mostra a mensagem e recarrega a caixa
+   * (a compra pode ter ganhado nome ou dono e sair dela).
    */
-  textoBusca(item: ItemCaixa): string {
-    return item.descricaoBanco.replace(/\s*\d{1,2}\s*\/\s*\d{1,2}\s*$/, '').trim();
+  aoAlterar(aviso: AvisoAlteracao): void {
+    this.mostrar(aviso.mensagem, 'ok');
+    this.recarregar();
+
+    if (!aviso.resultado) {
+      // Regra nova: pode ter mudado várias compras. Fecha e mostra a caixa atualizada.
+      this.fecharEditor();
+      return;
+    }
+    // O editor continua aberto, com os dados novos da compra
+    const atual = this.editando();
+    const nova = aviso.resultado.transacoes.find((t) => t.id === atual?.id);
+    if (nova) {
+      this.editando.set(nova);
+    }
   }
 
   /** A descrição do banco só aparece se for diferente do nome mostrado */

@@ -42,12 +42,13 @@ public class DashboardService {
         List<Transacao> compras = repository.comprasDasFaturas(
                 referencia.minusMonths(MESES_ANTES).atDay(1),
                 referencia.plusMonths(MESES_DEPOIS).atDay(1));
-        return calculadora.calcular(fonte.dasTransacoes(compras), referencia, pessoaId);
+        boolean faturaAberta = repository.temFaturaAberta(referencia.atDay(1), referencia.plusMonths(1).atDay(1));
+        return calculadora.calcular(fonte.dasTransacoes(compras), referencia, pessoaId, faturaAberta);
     }
 
     /**
      * O dashboard do membro: a pessoa vem do token (nunca de um parâmetro),
-     * e só entram os meses publicados.
+     * e só entram os meses publicados (um mês publicado nunca está "aberto").
      */
     @Transactional(readOnly = true)
     public DashboardResponse doMembro(YearMonth referencia) {

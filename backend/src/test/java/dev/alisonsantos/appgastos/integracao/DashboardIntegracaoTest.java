@@ -52,8 +52,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * O dashboard de ponta a ponta, num mês só dele (maio de 2029):
  *
  *   abril: parcela 1/4 da "LOJA PAINEL" (100,00, do Dono) e um mercado da Outra (50,00)
- *   maio:  mercado do Dono (200,00), streaming dividido meio a meio (90,00)
- *          e a parcela 2/4 da "LOJA PAINEL" (100,00)
+ *   maio:  mercado do Dono (200,00), streaming dividido meio a meio (90,00),
+ *          a parcela 2/4 da "LOJA PAINEL" (100,00) e uma compra SEM categoria da Outra (10,00)
+ *
+ * As faturas foram criadas pelo app (sem o id da Pluggy): são faturas ABERTAS.
  *
  * Maio está PUBLICADO só com as linhas do Dono (o membro só vê o publicado).
  */
@@ -80,6 +82,7 @@ class DashboardIntegracaoTest extends TesteDeIntegracao {
     private final HttpClient http = HttpClient.newHttpClient();
 
     private Pessoa outra;
+    private Long idMercado;
     private String tokenAdmin;
     private String tokenDono;
 
@@ -97,7 +100,9 @@ class DashboardIntegracaoTest extends TesteDeIntegracao {
         compra("painel-1", conta, cartao, abril, "LOJA PAINEL 1/4", "100.00", "Casa", dono, (short) 1);
         compra("painel-2", conta, cartao, abril, "MERCADO DA OUTRA", "50.00", "Mercado", outra, null);
         Transacao mercado = compra("painel-3", conta, cartao, maio, "MERCADO DO DONO", "200.00", "Mercado", dono, null);
+        idMercado = mercado.getId();
         Transacao parcela = compra("painel-4", conta, cartao, maio, "LOJA PAINEL 2/4", "100.00", "Casa", dono, (short) 2);
+        compra("painel-6", conta, cartao, maio, "PADARIA SEM CATEGORIA", "10.00", null, outra, null);
 
         Transacao streaming = new Transacao("painel-5", conta, Instant.parse("2029-04-20T12:00:00Z"),
                 new BigDecimal("90.00"), "STREAMING PAINEL", TipoMovimento.DEBITO, StatusTransacao.CONFIRMADA);
@@ -125,12 +130,14 @@ class DashboardIntegracaoTest extends TesteDeIntegracao {
         Resposta r = get("/api/dashboard/2029-05", tokenAdmin);
 
         assertThat(r.status()).isEqualTo(200);
-        assertThat(numero(r.corpo(), "total")).isEqualByComparingTo("390.00");
+        assertThat(numero(r.corpo(), "total")).isEqualByComparingTo("400.00");
         assertThat(numero(r.corpo(), "totalMesAnterior")).isEqualByComparingTo("150.00");
         assertThat(numero(r.corpo(), "totalComprometido")).isEqualByComparingTo("200.00");
         assertThat(r.corpo())
                 .contains("\"categoria\":\"Mercado\"")
                 .contains("\"categoria\":\"Streaming\"")
+                .contains("\"categoria\":\"Sem categoria\"")
+                .contains("\"faturaAberta\":true")
                 .contains("\"nome\":\"Outra Painel\"")
                 .contains("\"cartao\":\"5555\"")
                 .contains("\"parcelaAtual\":2")
@@ -143,7 +150,7 @@ class DashboardIntegracaoTest extends TesteDeIntegracao {
         Resposta r = get("/api/dashboard/2029-05?pessoaId=" + outra.getId(), tokenAdmin);
 
         assertThat(r.status()).isEqualTo(200);
-        assertThat(numero(r.corpo(), "total")).isEqualByComparingTo("45.00");
+        assertThat(numero(r.corpo(), "total")).isEqualByComparingTo("55.00");
         assertThat(numero(r.corpo(), "totalMesAnterior")).isEqualByComparingTo("50.00");
         assertThat(r.corpo()).doesNotContain("Dono Painel");
     }
@@ -158,7 +165,33 @@ class DashboardIntegracaoTest extends TesteDeIntegracao {
         // Abril não foi publicado: para o membro, ele não existe
         assertThat(numero(r.corpo(), "totalMesAnterior")).isEqualByComparingTo("0");
         assertThat(numero(r.corpo(), "totalComprometido")).isEqualByComparingTo("200.00");
-        assertThat(r.corpo()).doesNotContain("Outra Painel").contains("\"categoria\":\"Streaming\"");
+        assertThat(r.corpo()).doesNotContain("Outra Painel").contains("\"categoria\":\"Streaming\"")
+                // Mês publicado nunca está "aberto" para o membro
+                .contains("\"faturaAberta\":false");
+    }
+
+    @Test
+    @DisplayName("O clique na categoria: as compras daquela categoria (ou sem categoria) no mês da fatura")
+    void transacoesPorCategoria() throws Exception {
+        Resposta mercado = get("/api/transacoes?tipoConta=CARTAO_CREDITO&competencia=2029-05&categoria=mercado", tokenAdmin);
+        Resposta semCategoria = get("/api/transacoes?tipoConta=CARTAO_CREDITO&competencia=2029-05&semCategoria=true", tokenAdmin);
+
+        assertThat(mercado.status()).isEqualTo(200);
+        assertThat(mercado.corpo()).contains("MERCADO DO DONO")
+                .doesNotContain("MERCADO DA OUTRA")   // é de abril
+                .doesNotContain("STREAMING PAINEL");
+        assertThat(semCategoria.corpo()).contains("PADARIA SEM CATEGORIA").doesNotContain("MERCADO DO DONO");
+    }
+
+    @Test
+    @DisplayName("Uma transação pelo id (o editor da Caixa); id que não existe dá 404")
+    void transacaoPorId() throws Exception {
+        Resposta r = get("/api/transacoes/" + idMercado, tokenAdmin);
+
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.corpo()).contains("MERCADO DO DONO").contains("\"categoria\":\"Mercado\"");
+        assertThat(get("/api/transacoes/999999999", tokenAdmin).status()).isEqualTo(404);
+        assertThat(get("/api/transacoes/" + idMercado, tokenDono).status()).isEqualTo(403);
     }
 
     @Test

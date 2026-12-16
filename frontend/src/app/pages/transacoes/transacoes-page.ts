@@ -17,6 +17,10 @@
  *
  * Dá para chegar aqui já filtrado, pela URL: /transacoes?texto=UBER
  * (a Caixa usa isso no botão "Editar").
+ *
+ * E pelo Dashboard (Etapa 37), ao clicar numa categoria:
+ *   /transacoes?mes=2027-01&categoria=Mercado&pessoa=2
+ *   /transacoes?mes=2027-01&semCategoria=true
  */
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
@@ -47,6 +51,15 @@ export class TransacoesPage {
 
   /** Vem da URL: /transacoes?texto=... */
   readonly texto = input<string>();
+  /** Vêm da URL, pelo Dashboard: o mês da fatura, a categoria e a pessoa */
+  readonly mes = input<string>();
+  readonly categoria = input<string>();
+  readonly semCategoria = input<string>();
+  readonly pessoa = input<string>();
+
+  /** A categoria que veio do Dashboard (aparece como uma "etiqueta" com ✕ para tirar) */
+  readonly filtroCategoria = signal<string | null>(null);
+  readonly filtroSemCategoria = signal(false);
 
   // ---------- o mês da fatura ----------
   /**
@@ -93,15 +106,40 @@ export class TransacoesPage {
       });
     });
 
-    // Quando o mês (ou o "todos os meses") muda, busca de novo
+    // Veio do Dashboard (?mes=...&categoria=...): já abre filtrado
+    effect(() => {
+      const mes = this.mes();
+      const categoria = this.categoria();
+      const semCategoria = this.semCategoria() === 'true';
+      const pessoa = this.pessoa();
+      untracked(() => {
+        if (mes) {
+          this.competencia.set(mes);
+          this.todosOsMeses.set(false);
+        }
+        if (pessoa) this.filtro.pessoaId = Number(pessoa);
+        this.filtroCategoria.set(categoria || null);
+        this.filtroSemCategoria.set(semCategoria);
+      });
+    });
+
+    // Quando o mês, o "todos os meses" ou a categoria mudam, busca de novo
     effect(() => {
       this.competencia();
       this.todosOsMeses();
+      this.filtroCategoria();
+      this.filtroSemCategoria();
       untracked(() => {
         this.buscar();
         this.carregarFaturas();
       });
     });
+  }
+
+  /** Tira o filtro de categoria que veio do Dashboard */
+  limparCategoria(): void {
+    this.filtroCategoria.set(null);
+    this.filtroSemCategoria.set(false);
   }
 
   // ======================================================= busca
@@ -112,6 +150,8 @@ export class TransacoesPage {
       ...this.filtro,
       tipoConta: 'CARTAO_CREDITO',
       competencia: this.todosOsMeses() ? undefined : this.competencia(),
+      categoria: this.filtroCategoria(),
+      semCategoria: this.filtroSemCategoria(),
     };
   }
 
@@ -160,7 +200,11 @@ export class TransacoesPage {
   limparFiltros(): void {
     this.filtro = { texto: '', cartao: '', somenteGastos: true, pessoaId: null, contaId: null };
     this.todosOsMeses.set(false);
-    this.buscar();
+    if (this.filtroCategoria() || this.filtroSemCategoria()) {
+      this.limparCategoria(); // a mudança já dispara a busca (o effect do mês e da categoria)
+    } else {
+      this.buscar();
+    }
   }
 
   /**

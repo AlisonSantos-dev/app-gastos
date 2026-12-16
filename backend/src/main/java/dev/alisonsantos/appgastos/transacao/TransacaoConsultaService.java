@@ -1,6 +1,7 @@
 package dev.alisonsantos.appgastos.transacao;
 
 import dev.alisonsantos.appgastos.comum.PaginaResponse;
+import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.divisao.Rateio;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -50,6 +51,14 @@ public class TransacaoConsultaService {
 
         Page<Transacao> resultado = transacaoRepository.findAll(especificacao(filtro), paginacao);
         return PaginaResponse.de(resultado.map(TransacaoResponse::de));
+    }
+
+    /** Uma transação só, pelo id (a Caixa usa para abrir o editor sem sair da tela). */
+    @Transactional(readOnly = true)
+    public TransacaoResponse buscarPorId(Long id) {
+        return transacaoRepository.findById(id)
+                .map(TransacaoResponse::de)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Transação " + id + " não encontrada."));
     }
 
     /**
@@ -102,6 +111,16 @@ public class TransacaoConsultaService {
                         filtro.competencia().atDay(1)));
                 condicoes.add(cb.lessThan(root.get("fatura").<LocalDate>get("dataVencimento"),
                         filtro.competencia().plusMonths(1).atDay(1)));
+            }
+            if (filtro.categoria() != null && !filtro.categoria().isBlank()) {
+                condicoes.add(cb.equal(cb.lower(root.<String>get("categoria")),
+                        filtro.categoria().trim().toLowerCase(Locale.ROOT)));
+            }
+            if (filtro.semCategoria()) {
+                // Vazio ou só com espaços conta como "sem categoria" (igual ao dashboard)
+                condicoes.add(cb.or(
+                        cb.isNull(root.get("categoria")),
+                        cb.equal(cb.trim(root.<String>get("categoria")), "")));
             }
             if (filtro.pessoaId() != null) {
                 // Dona da compra OU com uma parte na divisão.
