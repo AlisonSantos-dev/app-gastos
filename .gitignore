@@ -35,6 +35,12 @@ coverage/
 npm-debug.log*
 
 # ==========================================
+# Claude Code: as permissões pessoais de cada máquina
+# (o .claude/settings.json, que é do projeto, É versionado)
+# ==========================================
+.claude/settings.local.json
+
+# ==========================================
 # IDEs
 # ==========================================
 .idea/
