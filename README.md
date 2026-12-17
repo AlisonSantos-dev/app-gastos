@@ -218,6 +218,8 @@ app-gastos/
 ├── backend/             # API em Spring Boot
 ├── frontend/            # App em Angular (PWA)
 ├── docs/                # Arquitetura, decisões e especificações
+├── .claude/             # Configuração do Claude Code para o projeto
+├── CLAUDE.md            # O guia que o Claude Code lê antes de trabalhar
 ├── docker-compose.yml   # Banco de dados para desenvolvimento
 ├── docker-compose.prod.yml  # Produção: banco + backend + Caddy (https)
 └── .env.example         # Modelo das variáveis de ambiente
@@ -233,7 +235,7 @@ app-gastos/
 - [x] **Fase 5:** Frontend em Angular · `v0.5.0`
 - [x] **Fase 6:** Automação e deploy · `v1.0.0`
 - [x] **Fase 7:** Dashboard · `v1.1.0`
-- [ ] **Fase 8:** MCP e recursos de IA · `v1.2.0`
+- [ ] **Fase 8:** IA no desenvolvimento (Claude Code, `CLAUDE.md`, skills, subagentes, MCP e revisão de PR) · `v1.2.0`
 
 ## Privacidade
 

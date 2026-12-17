@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Read(./**/*.dump)",
+      "Read(./backups/**)",
+      "Read(./**/*.xlsx)",
+      "Read(./**/*.csv)"
+    ]
+  }
+}
