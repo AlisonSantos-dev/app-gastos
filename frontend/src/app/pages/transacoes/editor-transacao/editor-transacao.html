@@ -136,6 +136,31 @@
       }
     </ul>
 
+    <!-- Criar uma pessoa aqui mesmo: ela já aparece marcada na lista acima -->
+    @if (novaPessoaAberta()) {
+      <div class="nova-pessoa">
+        <input
+          type="text"
+          name="novaPessoa"
+          placeholder="Nome da pessoa"
+          maxlength="100"
+          aria-label="Nome da nova pessoa"
+          [(ngModel)]="novaPessoaNome"
+          [disabled]="criandoPessoa()"
+          (keydown.enter)="criarPessoa()"
+          (keydown.escape)="cancelarNovaPessoa()"
+        />
+        <button type="button" class="botao primario" (click)="criarPessoa()" [disabled]="criandoPessoa()">
+          {{ criandoPessoa() ? 'Criando...' : 'Adicionar' }}
+        </button>
+        <button type="button" class="botao discreto" (click)="cancelarNovaPessoa()" [disabled]="criandoPessoa()">
+          Cancelar
+        </button>
+      </div>
+    } @else {
+      <button type="button" class="link nova-pessoa-botao" (click)="abrirNovaPessoa()">+ Nova pessoa</button>
+    }
+
     @if (modo !== 'IGUAL') {
       <p class="pequeno" [class.ok]="restante() === 0" [class.falta]="restante() !== 0">
         @if (restante() === 0) {

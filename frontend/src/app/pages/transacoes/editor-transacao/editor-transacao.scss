@@ -192,6 +192,24 @@ section {
   }
 }
 
+/* "+ Nova pessoa": o botão em forma de link e o campo de nome que abre no lugar dele */
+.nova-pessoa-botao {
+  margin-bottom: 10px;
+}
+
+.nova-pessoa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+
+  input {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+}
+
 .ok {
   color: var(--sucesso);
 }

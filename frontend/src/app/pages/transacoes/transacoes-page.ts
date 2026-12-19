@@ -234,6 +234,11 @@ export class TransacoesPage {
     this.selecionada.set(null);
   }
 
+  /** O editor criou uma pessoa: entra na nossa lista (dono e próximos editores) */
+  aoCriarPessoa(pessoa: Pessoa): void {
+    this.pessoas.update((lista) => [...lista, pessoa].sort((a, b) => a.nome.localeCompare(b.nome)));
+  }
+
   /** O editor avisou que algo mudou */
   aoAlterar(aviso: AvisoAlteracao): void {
     this.mostrar(aviso.mensagem);
