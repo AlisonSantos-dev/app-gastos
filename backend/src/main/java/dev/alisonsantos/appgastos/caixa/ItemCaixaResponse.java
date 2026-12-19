@@ -2,6 +2,7 @@ package dev.alisonsantos.appgastos.caixa;
 
 import dev.alisonsantos.appgastos.cartao.Cartao;
 import dev.alisonsantos.appgastos.cartao.ModoDono;
+import dev.alisonsantos.appgastos.divisao.Rateio;
 import dev.alisonsantos.appgastos.pessoa.Pessoa;
 import dev.alisonsantos.appgastos.transacao.Transacao;
 
@@ -31,8 +32,21 @@ public record ItemCaixaResponse(
         PessoaResumo pessoa,
         String origemPessoa,
         List<PessoaResumo> candidatos,
-        PessoaResumo sugestao
+        PessoaResumo sugestao,
+        List<ParteResumo> partes
 ) {
+
+    /**
+     * Uma parte da divisão (tabela rateio). Quando a compra é dividida ela não
+     * tem dono único (pessoa = null): quem "paga" cada pedaço são as partes.
+     * A tela usa isso para mostrar "Dividida: ..." em vez de "sem dono".
+     */
+    public record ParteResumo(PessoaResumo pessoa, BigDecimal valor, BigDecimal percentual) {
+
+        static ParteResumo de(Rateio rateio) {
+            return new ParteResumo(PessoaResumo.de(rateio.getPessoa()), rateio.getValor(), rateio.getPercentual());
+        }
+    }
 
     public record PessoaResumo(Long id, String nome, String cor) {
 
@@ -66,6 +80,10 @@ public record ItemCaixaResponse(
                 PessoaResumo.de(t.getPessoa()),
                 t.getOrigemPessoa() == null ? null : t.getOrigemPessoa().name(),
                 candidatos,
-                compartilhado ? PessoaResumo.de(cartao.getDonoPadrao()) : null);
+                compartilhado ? PessoaResumo.de(cartao.getDonoPadrao()) : null,
+                t.getRateios().stream()
+                        .sorted(Comparator.comparing((Rateio r) -> r.getPessoa().getNome()))
+                        .map(ParteResumo::de)
+                        .toList());
     }
 }

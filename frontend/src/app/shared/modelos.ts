@@ -40,6 +40,13 @@ export interface PessoaResumo {
 
 export type MotivoPendencia = 'SEM_DONO' | 'SEM_LEGENDA';
 
+/** Uma parte da divisão de uma compra (ItemCaixaResponse.ParteResumo) */
+export interface ParteCaixa {
+  pessoa: PessoaResumo;
+  valor: number;
+  percentual: number;              // de 0 a 100
+}
+
 /** ItemCaixaResponse: um gasto que precisa da sua revisão */
 export interface ItemCaixa {
   id: number;
@@ -56,6 +63,7 @@ export interface ItemCaixa {
   origemPessoa: string | null;     // CARTAO, REGRA, MANUAL...
   candidatos: PessoaResumo[];      // em cartão compartilhado: quem costuma usar
   sugestao: PessoaResumo | null;   // em cartão compartilhado: o dono padrão
+  partes: ParteCaixa[];            // compra dividida: uma parte por pessoa (pessoa fica null)
 }
 
 /** ResumoCaixaResponse */

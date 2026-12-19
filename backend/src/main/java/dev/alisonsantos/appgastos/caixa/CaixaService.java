@@ -102,7 +102,7 @@ public class CaixaService {
         return new ResultadoConfirmacao(parcelas.size(), List.of());
     }
 
-    /** Confirma uma ou várias compras como estão. Só as que têm dono podem ser confirmadas. */
+    /** Confirma uma ou várias compras como estão. Só as que têm dono (ou estão divididas) podem ser confirmadas. */
     @Transactional
     public ResultadoConfirmacao confirmar(List<Long> ids) {
         Set<Transacao> confirmadas = new LinkedHashSet<>();
@@ -114,7 +114,10 @@ public class CaixaService {
                 avisos.add("Transação " + id + ": não encontrada.");
                 continue;
             }
-            if (transacao.isContaNosGastos() && transacao.getPessoa() == null) {
+            // Compra dividida não tem dono único (pessoa = null), mas já tem
+            // quem paga cada parte: pode confirmar. Exigir um dono aqui
+            // forçaria escolher uma pessoa e desfaria a divisão.
+            if (transacao.isContaNosGastos() && transacao.getPessoa() == null && !transacao.isDividida()) {
                 avisos.add("Transação " + id + " (" + transacao.getDescricaoExibicao()
                         + "): escolha o dono antes de confirmar.");
                 continue;
