@@ -28,6 +28,19 @@
     </label>
   }
 
+  <!-- Já confirmada na caixa: dá para desfazer (vale para todas as parcelas da compra) -->
+  @if (transacao().revisada) {
+    <div class="revisada">
+      <button type="button" class="botao discreto" (click)="voltarParaCaixa()" [disabled]="salvando()">
+        ↩ Voltar para a caixa
+      </button>
+      <small class="suave">
+        Desfaz o "Confirmar"{{ parcelada() ? ' em todas as parcelas' : '' }}. Ela só reaparece na caixa se ainda
+        tiver pendência (sem dono ou sem legenda).
+      </small>
+    </div>
+  }
+
   <!-- ===================== 1. DADOS ===================== -->
   <section>
     <h3>Dados</h3>

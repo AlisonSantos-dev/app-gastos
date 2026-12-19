@@ -488,6 +488,15 @@ public class Transacao {
         }
     }
 
+    /**
+     * Desfaz o "Confirmar": volta a ser não revisada. Ela só reaparece na caixa
+     * se ainda tiver pendência (sem dono ou sem legenda).
+     */
+    public void desmarcarRevisada() {
+        this.revisada = false;
+        this.revisadaEm = null;
+    }
+
     /** Alguma coisa nesta transação foi editada à mão? */
     public boolean temEdicaoManual() {
         return origemDescricao == OrigemDescricao.MANUAL

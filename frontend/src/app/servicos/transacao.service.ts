@@ -59,6 +59,11 @@ export class TransacaoService {
     return this.http.put<ResultadoEdicao>(`${this.url}/${id}/divisao`, pedido);
   }
 
+  /** POST /api/caixa/{id}/voltar: desfaz o Confirmar (vale para todas as parcelas da compra) */
+  voltarParaCaixa(id: number): Observable<ResultadoEdicao> {
+    return this.http.post<ResultadoEdicao>(`${API_URL}/caixa/${id}/voltar`, null);
+  }
+
   /** DELETE /api/transacoes/{id}/divisao */
   desfazerDivisao(id: number, propagarParcelas: boolean): Observable<ResultadoEdicao> {
     const params = new HttpParams().set('propagarParcelas', propagarParcelas);

@@ -1,6 +1,7 @@
 package dev.alisonsantos.appgastos.caixa;
 
 import dev.alisonsantos.appgastos.comum.PaginaResponse;
+import dev.alisonsantos.appgastos.edicao.EdicaoTransacaoResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,6 +21,7 @@ import java.util.List;
  * GET  /api/caixa/resumo                os números (para o badge da tela inicial)
  * POST /api/caixa/{id}/dono             escolhe o dono e tira da caixa
  * POST /api/caixa/{id}/confirmar        confirma uma compra como está
+ * POST /api/caixa/{id}/voltar           desfaz o confirmar (volta a ser não revisada)
  * POST /api/caixa/confirmar             confirma várias de uma vez
  * POST /api/caixa/confirmar-ate         limpeza do histórico até uma data
  */
@@ -54,6 +56,11 @@ public class CaixaController {
     @PostMapping("/{id}/confirmar")
     public ResultadoConfirmacao confirmarUma(@PathVariable Long id) {
         return caixaService.confirmar(List.of(id));
+    }
+
+    @PostMapping("/{id}/voltar")
+    public EdicaoTransacaoResponse voltar(@PathVariable Long id) {
+        return caixaService.voltarParaCaixa(id);
     }
 
     @PostMapping("/confirmar")

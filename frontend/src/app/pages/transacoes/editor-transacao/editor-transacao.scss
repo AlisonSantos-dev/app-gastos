@@ -82,6 +82,14 @@
   font-size: 13px;
 }
 
+.revisada {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 0 0;
+}
+
 section {
   border-bottom: 1px solid var(--borda);
   padding: 14px 0;
