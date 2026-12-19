@@ -97,6 +97,14 @@
       <div class="dono">
         @if (item.pessoa) {
           <app-chip-pessoa [nome]="item.pessoa.nome" [cor]="item.pessoa.cor" />
+        } @else if (item.partes.length > 0) {
+          <!-- Compra dividida: não tem dono único, as partes dizem quem paga quanto -->
+          <span class="dividida">
+            Dividida:
+            @for (parte of item.partes; track parte.pessoa.id) {
+              <app-chip-pessoa [nome]="parte.pessoa.nome" [cor]="parte.pessoa.cor" />
+            }
+          </span>
         } @else {
           <span class="sem-dono">sem dono</span>
         }
@@ -125,7 +133,7 @@
           (change)="definirDono(item, escolha.value); escolha.value = ''"
           aria-label="Escolher outro dono"
         >
-          <option value="">{{ item.pessoa ? 'Trocar dono…' : 'Escolher dono…' }}</option>
+          <option value="">{{ item.pessoa || item.partes.length > 0 ? 'Trocar dono…' : 'Escolher dono…' }}</option>
           @for (p of pessoas(); track p.id) {
             <option [value]="p.id">{{ p.nome }}</option>
           }
@@ -147,8 +155,8 @@
         <button
           type="button"
           class="botao discreto confirmar"
-          [disabled]="!item.pessoa || ocupados().has(item.id)"
-          [title]="item.pessoa ? 'Está certo assim' : 'Escolha o dono primeiro'"
+          [disabled]="(!item.pessoa && item.partes.length === 0) || ocupados().has(item.id)"
+          [title]="item.pessoa || item.partes.length > 0 ? 'Está certo assim' : 'Escolha o dono primeiro'"
           (click)="confirmar(item)"
         >
           ✓ Confirmar

@@ -198,6 +198,16 @@
   font-size: 13px;
 }
 
+/* Compra dividida: o rótulo e um chip por pessoa, na mesma linha */
+.dividida {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--texto-suave, inherit);
+}
+
 .candidatos {
   display: flex;
   gap: 4px;
