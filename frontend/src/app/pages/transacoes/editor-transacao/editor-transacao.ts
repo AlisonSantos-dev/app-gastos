@@ -5,7 +5,7 @@
  * A conversa entre os dois acontece assim:
  *
  *   PAI -> FILHO: input()   o pai entrega a transação e a lista de pessoas
- *   FILHO -> PAI: output()  o filho avisa "alterei" ou "quero fechar"
+ *   FILHO -> PAI: output()  o filho avisa "alterei", "quero fechar" ou "criei uma pessoa"
  *
  * No HTML do pai fica assim:
  *   <app-editor-transacao [transacao]="t" [pessoas]="pessoas()"
@@ -16,12 +16,13 @@
  *   2. Divisão: dividir a compra entre pessoas (igual, por valor ou por %).
  *   3. Regra: "sempre que aparecer esta descrição, faça isto" (vale para o futuro também).
  */
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { DivisaoSalvaService } from '../../../servicos/divisao-salva.service';
+import { PessoaService } from '../../../servicos/pessoa.service';
 import { RegraService } from '../../../servicos/regra.service';
 import { TransacaoService } from '../../../servicos/transacao.service';
 import {
@@ -63,6 +64,7 @@ export class EditorTransacao {
   private readonly transacaoService = inject(TransacaoService);
   private readonly regraService = inject(RegraService);
   private readonly divisaoSalvaService = inject(DivisaoSalvaService);
+  private readonly pessoaService = inject(PessoaService);
 
   // ---------- o que vem do pai ----------
   readonly transacao = input.required<Transacao>();
@@ -71,11 +73,15 @@ export class EditorTransacao {
   // ---------- o que vai para o pai ----------
   readonly alterou = output<AvisoAlteracao>();
   readonly fechar = output<void>();
+  /** Avisa o pai que uma pessoa nova foi criada aqui, para ele atualizar a lista dele */
+  readonly pessoaCriada = output<Pessoa>();
 
   // ---------- estado ----------
   readonly salvando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly divisoesSalvas = signal<DivisaoSalva[]>([]);
+  readonly novaPessoaAberta = signal(false);
+  readonly criandoPessoa = signal(false);
 
   /** A compra é parcelada? (aí aparece a opção "aplicar em todas as parcelas") */
   readonly parcelada = computed(() => !!this.transacao().parcela);
@@ -93,6 +99,7 @@ export class EditorTransacao {
   // 2. Divisão
   modo: ModoDivisao = 'IGUAL';
   linhas: LinhaDivisao[] = [];
+  novaPessoaNome = '';
 
   // 3. Regra
   regraChave = '';
@@ -109,12 +116,33 @@ export class EditorTransacao {
      * effect(): roda de novo sempre que um signal lido aqui dentro muda.
      * Aqui: quando o pai troca a transação (você clicou em outra compra),
      * o formulário é preenchido de novo com os dados dela.
+     *
+     * O untracked() é de propósito: sem ele, criar uma pessoa nova (que muda
+     * a lista de pessoas) refaria o formulário e apagaria o que você digitou.
+     * É como ler um valor sem se "inscrever" nele.
      */
     effect(() => {
       const t = this.transacao();
-      const pessoas = this.pessoas();
-      this.preencher(t, pessoas);
+      untracked(() => this.preencher(t, this.pessoas()));
     });
+
+    /*
+     * Quando a lista de pessoas ganha alguém, só acrescenta a linha dela
+     * na divisão (desmarcada), sem mexer no resto do formulário.
+     */
+    effect(() => {
+      const pessoas = this.pessoas();
+      untracked(() => {
+        const faltando = pessoas.filter((p) => !this.linhas.some((l) => l.pessoaId === p.id));
+        if (faltando.length > 0) {
+          this.linhas = [...this.linhas, ...faltando.map((p) => this.linhaVazia(p))];
+        }
+      });
+    });
+  }
+
+  private linhaVazia(p: Pessoa, marcada = false): LinhaDivisao {
+    return { pessoaId: p.id, nome: p.nome, marcada, valor: null, percentual: null };
   }
 
   private preencher(t: Transacao, pessoas: Pessoa[]): void {
@@ -232,6 +260,47 @@ export class EditorTransacao {
 
   desfazerDivisao(): void {
     this.executar(this.transacaoService.desfazerDivisao(this.transacao().id, this.propagar), 'Divisão desfeita');
+  }
+
+  /** Abre o campo de nome para criar uma pessoa sem sair do editor */
+  abrirNovaPessoa(): void {
+    this.erro.set(null);
+    this.novaPessoaNome = '';
+    this.novaPessoaAberta.set(true);
+  }
+
+  cancelarNovaPessoa(): void {
+    this.novaPessoaAberta.set(false);
+    this.novaPessoaNome = '';
+  }
+
+  /**
+   * Cria a pessoa pela API de pessoas e já deixa ela marcada na divisão.
+   * O pai é avisado (pessoaCriada) para a lista dele também ter a pessoa.
+   */
+  criarPessoa(): void {
+    const nome = this.novaPessoaNome.trim();
+    if (!nome) {
+      this.erro.set('Informe o nome da pessoa.');
+      return;
+    }
+    this.criandoPessoa.set(true);
+    this.erro.set(null);
+    this.pessoaService
+      .criar({ nome, tipo: 'PESSOA', cor: null, nomeNoExtrato: null, ativo: true, titular: false })
+      .subscribe({
+        next: (pessoa) => {
+          this.criandoPessoa.set(false);
+          // A linha entra já marcada; o segundo effect do construtor não duplica (ela já existe)
+          this.linhas = [...this.linhas, this.linhaVazia(pessoa, true)];
+          this.pessoaCriada.emit(pessoa);
+          this.cancelarNovaPessoa();
+        },
+        error: (falha: HttpErrorResponse) => {
+          this.criandoPessoa.set(false);
+          this.erro.set(falha.error?.mensagem ?? 'Não consegui criar a pessoa. Tente de novo.');
+        },
+      });
   }
 
   // ======================================================= 3. regra

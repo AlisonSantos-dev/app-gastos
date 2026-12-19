@@ -272,6 +272,11 @@ export class CaixaPage {
     this.editando.set(null);
   }
 
+  /** O editor criou uma pessoa: entra na nossa lista (seletor de dono e próximos editores) */
+  aoCriarPessoa(pessoa: Pessoa): void {
+    this.pessoas.update((lista) => [...lista, pessoa].sort((a, b) => a.nome.localeCompare(b.nome)));
+  }
+
   /**
    * O editor salvou alguma coisa: mostra a mensagem e recarrega a caixa
    * (a compra pode ter ganhado nome ou dono e sair dela).
