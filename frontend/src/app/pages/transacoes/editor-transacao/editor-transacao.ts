@@ -210,6 +210,11 @@ export class EditorTransacao {
     this.editar({ restaurarPessoa: true, propagarParcelas: this.propagar }, 'Dono automático restaurado');
   }
 
+  /** Desfaz o Confirmar da caixa (o backend aplica em todas as parcelas da compra) */
+  voltarParaCaixa(): void {
+    this.executar(this.transacaoService.voltarParaCaixa(this.transacao().id), 'Compra voltou para a caixa');
+  }
+
   private editar(pedido: EdicaoTransacao, verbo: string): void {
     this.executar(this.transacaoService.editar(this.transacao().id, pedido), verbo);
   }

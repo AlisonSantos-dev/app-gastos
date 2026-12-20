@@ -41,7 +41,8 @@ public record TransacaoResponse(
         boolean faturaAberta,
         String categoriaPluggy,
         String estabelecimento,
-        String observacao
+        String observacao,
+        boolean revisada
 ) {
 
     /** Uma parte da divisão: quem e quanto. */
@@ -81,6 +82,7 @@ public record TransacaoResponse(
                 t.getFatura() != null && t.getFatura().isAberta(),
                 t.getCategoriaPluggy(),
                 t.getMerchantNome(),
-                t.getObservacao());
+                t.getObservacao(),
+                t.isRevisada());
     }
 }

@@ -5,6 +5,7 @@ import dev.alisonsantos.appgastos.comum.PaginaResponse;
 import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.comum.RegraNegocioException;
 import dev.alisonsantos.appgastos.divisao.Rateio;
+import dev.alisonsantos.appgastos.edicao.EdicaoTransacaoResponse;
 import dev.alisonsantos.appgastos.edicao.PropagadorParcelas;
 import dev.alisonsantos.appgastos.pessoa.Pessoa;
 import dev.alisonsantos.appgastos.pessoa.PessoaService;
@@ -12,6 +13,7 @@ import dev.alisonsantos.appgastos.transacao.OrigemDescricao;
 import dev.alisonsantos.appgastos.transacao.OrigemPessoa;
 import dev.alisonsantos.appgastos.transacao.Transacao;
 import dev.alisonsantos.appgastos.transacao.TransacaoRepository;
+import dev.alisonsantos.appgastos.transacao.TransacaoResponse;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -128,6 +130,26 @@ public class CaixaService {
             }
         }
         return new ResultadoConfirmacao(confirmadas.size(), avisos);
+    }
+
+    /**
+     * Desfaz o Confirmar: a compra volta a ser "não revisada". Segue a mesma
+     * regra do confirmar: se for parcelada, vale para todas as parcelas da mesma compra.
+     *
+     * Atenção: ela só reaparece na caixa se ainda tiver pendência (sem dono/divisão
+     * ou sem legenda). Uma compra com dono e regra volta a não revisada, mas a caixa
+     * continua não pedindo nada dela.
+     */
+    @Transactional
+    public EdicaoTransacaoResponse voltarParaCaixa(Long id) {
+        Transacao transacao = encontrar(id);
+        if (!transacao.isContaNosGastos()) {
+            throw new RegraNegocioException("Só gastos passam pela caixa. Esta transação é " + transacao.getTipoLancamento() + ".");
+        }
+
+        List<Transacao> parcelas = propagadorParcelas.parcelasDaMesmaCompra(transacao);
+        parcelas.forEach(Transacao::desmarcarRevisada);
+        return new EdicaoTransacaoResponse(parcelas.size(), parcelas.stream().map(TransacaoResponse::de).toList());
     }
 
     /** Limpeza do histórico: confirma todos os gastos até a data, inclusive. */

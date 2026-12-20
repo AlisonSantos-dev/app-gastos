@@ -163,6 +163,7 @@ export interface Transacao {
   categoriaPluggy: string | null;
   estabelecimento: string | null;
   observacao: string | null;
+  revisada: boolean;               // já passou pelo Confirmar (saiu da caixa de entrada)
 }
 
 /** Os filtros da lista de transações (viram ?texto=...&de=... na URL da API) */
