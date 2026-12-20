@@ -10,6 +10,7 @@ import dev.alisonsantos.appgastos.pessoa.Pessoa;
 import dev.alisonsantos.appgastos.pessoa.PessoaRepository;
 import dev.alisonsantos.appgastos.pessoa.TipoPessoa;
 import dev.alisonsantos.appgastos.transacao.OrigemClassificacao;
+import dev.alisonsantos.appgastos.transacao.OrigemDescricao;
 import dev.alisonsantos.appgastos.transacao.OrigemPessoa;
 import dev.alisonsantos.appgastos.transacao.StatusTransacao;
 import dev.alisonsantos.appgastos.transacao.TipoLancamento;
@@ -39,12 +40,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * "Voltar para a caixa": desfaz o Confirmar.
  *
- * A caixa só lista a compra se ela NÃO foi revisada E ainda tem pendência.
- * Aqui as compras têm dono mas nenhuma regra reconheceu a descrição
- * (pendência SEM_LEGENDA), então reaparecem depois de voltar.
+ * Voltar liga a marca "revisar de novo": a compra reaparece na caixa MESMO que já
+ * tenha dono e nome (sem nenhuma pendência). Confirmar de novo desliga a marca.
  *
  * Cenários (dados isolados: julho a setembro de 2027):
- *   - confirmar → sai da caixa → voltar → aparece de novo;
+ *   - compra com dono e nome à mão (sem pendência): confirmar → sai → voltar → aparece de novo;
+ *   - confirmar de novo tira da caixa outra vez;
  *   - compra parcelada: confirmar e voltar valem para todas as parcelas;
  *   - o que não é gasto, ou não existe, é recusado.
  */
@@ -77,7 +78,11 @@ class VoltarParaCaixaIntegracaoTest extends TesteDeIntegracao {
         Conta conta = contaRepository.save(new Conta("Banco Z", "Cartão Voltar Caixa", TipoConta.CARTAO_CREDITO));
         Cartao cartao = cartaoRepository.save(new Cartao(conta, "5544"));
 
-        idSimples = salvar(conta, cartao, dona, "voltar-simples", DESCRICAO_SIMPLES, "2027-09-20T12:00:00Z", "80.00", null);
+        // Com dono e com nome dado à mão: NÃO tem pendência nenhuma (nem sem dono, nem sem nome)
+        Transacao simples = transacao(conta, cartao, dona, "voltar-simples", "DESCRICAO DO BANCO SIMPLES",
+                "2027-09-20T12:00:00Z", "80.00", null);
+        simples.definirDescricao(DESCRICAO_SIMPLES, OrigemDescricao.MANUAL);
+        idSimples = transacaoRepository.save(simples).getId();
 
         // Uma compra de 3 parcelas: a mesma descrição, o mesmo valor, uma por mês (sem data da compra)
         parcela1 = transacao(conta, cartao, dona, "voltar-p1", "LOJA PARCELADA VOLTAR", "2027-07-10T12:00:00Z", "60.00", 1);
@@ -99,23 +104,34 @@ class VoltarParaCaixaIntegracaoTest extends TesteDeIntegracao {
     }
 
     @Test
-    @DisplayName("Confirmar tira da caixa e voltar faz a compra aparecer de novo")
-    void confirmarEVoltar() throws Exception {
-        assertThat(get("/api/caixa?tamanho=200").corpo()).contains(DESCRICAO_SIMPLES);
+    @DisplayName("Compra com dono e nome (sem pendência) volta para a caixa; confirmar de novo tira")
+    void confirmarVoltarEConfirmarDeNovo() throws Exception {
+        // Com dono e nome à mão ela não tem pendência nenhuma: não está na caixa
+        assertThat(get("/api/caixa?tamanho=200").corpo()).doesNotContain(DESCRICAO_SIMPLES);
 
         Resposta confirmou = post("/api/caixa/" + idSimples + "/confirmar", "", tokenAdmin);
         assertThat(confirmou.corpo()).contains("\"confirmadas\":1");
-        assertThat(get("/api/caixa?tamanho=200").corpo()).doesNotContain(DESCRICAO_SIMPLES);
         assertThat(transacaoRepository.findById(idSimples).orElseThrow().isRevisada()).isTrue();
 
+        // Voltar: reaparece na caixa, com o motivo REVISAO_MANUAL, mesmo com dono e nome
         Resposta voltou = post("/api/caixa/" + idSimples + "/voltar", "", tokenAdmin);
         assertThat(voltou.status()).isEqualTo(200);
         assertThat(voltou.corpo()).contains("\"quantidade\":1").contains("\"revisada\":false");
 
-        assertThat(get("/api/caixa?tamanho=200").corpo()).contains(DESCRICAO_SIMPLES);
+        Resposta caixa = get("/api/caixa?tamanho=200");
+        assertThat(caixa.corpo()).contains(DESCRICAO_SIMPLES).contains("REVISAO_MANUAL");
+        assertThat(get("/api/caixa?motivo=REVISAO_MANUAL&tamanho=200").corpo()).contains(DESCRICAO_SIMPLES);
+        assertThat(get("/api/caixa/resumo").corpo()).doesNotContain("\"revisaoManual\":0");
+
         Transacao depois = transacaoRepository.findById(idSimples).orElseThrow();
         assertThat(depois.isRevisada()).isFalse();
         assertThat(depois.getRevisadaEm()).isNull();
+        assertThat(depois.isRevisarDeNovo()).isTrue();
+
+        // Confirmar de novo: sai da caixa e a marca desliga
+        post("/api/caixa/" + idSimples + "/confirmar", "", tokenAdmin);
+        assertThat(get("/api/caixa?tamanho=200").corpo()).doesNotContain(DESCRICAO_SIMPLES);
+        assertThat(transacaoRepository.findById(idSimples).orElseThrow().isRevisarDeNovo()).isFalse();
     }
 
     @Test

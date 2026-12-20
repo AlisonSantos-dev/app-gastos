@@ -6,6 +6,7 @@ package dev.alisonsantos.appgastos.caixa;
  * @param total      compras pendentes
  * @param semDono    pendentes sem dono
  * @param semLegenda pendentes sem legenda
+ * @param revisaoManual compras que você mandou voltar para a caixa
  */
-public record ResumoCaixaResponse(long total, long semDono, long semLegenda) {
+public record ResumoCaixaResponse(long total, long semDono, long semLegenda, long revisaoManual) {
 }

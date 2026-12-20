@@ -65,6 +65,34 @@ class MotivoPendenciaTest {
     }
 
     @Test
+    @DisplayName("Voltar para a caixa: com dono e nome, ainda assim tem o motivo REVISAO_MANUAL")
+    void voltouParaACaixa() {
+        Transacao t = compra("ADONAI IND E COM DE ES");
+        t.definirPessoa(marlene, OrigemPessoa.MANUAL);
+        t.definirDescricao("Mesa de jantar", OrigemDescricao.MANUAL);
+        t.marcarRevisada();
+        assertThat(MotivoPendencia.de(t)).isEmpty();
+
+        t.desmarcarRevisada();
+
+        assertThat(MotivoPendencia.de(t)).containsExactly(MotivoPendencia.REVISAO_MANUAL);
+    }
+
+    @Test
+    @DisplayName("Confirmar de novo desliga a marca REVISAO_MANUAL")
+    void confirmarDesligaAMarca() {
+        Transacao t = compra("ADONAI IND E COM DE ES");
+        t.definirPessoa(marlene, OrigemPessoa.MANUAL);
+        t.definirDescricao("Mesa de jantar", OrigemDescricao.MANUAL);
+        t.desmarcarRevisada();
+
+        t.marcarRevisada();
+
+        assertThat(t.isRevisarDeNovo()).isFalse();
+        assertThat(MotivoPendencia.de(t)).isEmpty();
+    }
+
+    @Test
     @DisplayName("O que não é gasto nunca vai para a caixa")
     void naoGasto() {
         Transacao t = compra("PAGAMENTO DE FATURA");

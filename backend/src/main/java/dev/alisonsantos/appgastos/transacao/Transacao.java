@@ -220,6 +220,10 @@ public class Transacao {
     @Column(name = "revisada_em")
     private Instant revisadaEm;
 
+    /** Mandada de volta para a caixa: aparece lá mesmo sem pendência (sem dono ou sem nome). */
+    @Column(name = "revisar_de_novo", nullable = false)
+    private boolean revisarDeNovo;
+
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;
 
@@ -486,15 +490,22 @@ public class Transacao {
             this.revisada = true;
             this.revisadaEm = Instant.now();
         }
+        // Revisou de novo: a marca "voltar para a caixa" cumpriu o papel
+        this.revisarDeNovo = false;
     }
 
     /**
-     * Desfaz o "Confirmar": volta a ser não revisada. Ela só reaparece na caixa
-     * se ainda tiver pendência (sem dono ou sem legenda).
+     * Desfaz o "Confirmar": volta a ser não revisada e liga a marca "revisar de novo",
+     * que faz a compra reaparecer na caixa mesmo sem pendência (com dono e nome).
      */
     public void desmarcarRevisada() {
         this.revisada = false;
         this.revisadaEm = null;
+        this.revisarDeNovo = true;
+    }
+
+    public boolean isRevisarDeNovo() {
+        return revisarDeNovo;
     }
 
     /** Alguma coisa nesta transação foi editada à mão? */

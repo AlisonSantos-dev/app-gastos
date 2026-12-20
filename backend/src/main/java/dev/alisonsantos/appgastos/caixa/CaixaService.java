@@ -35,7 +35,8 @@ import java.util.Set;
  *
  * Um gasto está na caixa quando AINDA NÃO FOI REVISADO e:
  *   - está SEM DONO (cartão compartilhado ou conta sem dono), ou
- *   - está SEM LEGENDA (nenhuma regra reconheceu, e você não deu nome à mão).
+ *   - está SEM LEGENDA (nenhuma regra reconheceu, e você não deu nome à mão), ou
+ *   - foi mandada de volta pelo "Voltar para a caixa" (REVISAO_MANUAL), mesmo com dono e nome.
  *
  * Ele sai quando você escolhe o dono ou confirma. Nas compras parceladas,
  * a ação vale para todas as parcelas, e as futuras já chegam revisadas.
@@ -76,7 +77,8 @@ public class CaixaService {
         return new ResumoCaixaResponse(
                 transacaoRepository.count(pendentes(null)),
                 transacaoRepository.count(pendentes(MotivoPendencia.SEM_DONO)),
-                transacaoRepository.count(pendentes(MotivoPendencia.SEM_LEGENDA)));
+                transacaoRepository.count(pendentes(MotivoPendencia.SEM_LEGENDA)),
+                transacaoRepository.count(pendentes(MotivoPendencia.REVISAO_MANUAL)));
     }
 
     // ------------------------------------------------------------------
@@ -136,9 +138,8 @@ public class CaixaService {
      * Desfaz o Confirmar: a compra volta a ser "não revisada". Segue a mesma
      * regra do confirmar: se for parcelada, vale para todas as parcelas da mesma compra.
      *
-     * Atenção: ela só reaparece na caixa se ainda tiver pendência (sem dono/divisão
-     * ou sem legenda). Uma compra com dono e regra volta a não revisada, mas a caixa
-     * continua não pedindo nada dela.
+     * Liga a marca "revisar de novo": a compra reaparece na caixa mesmo que já tenha
+     * dono e nome (sem nenhuma pendência). Confirmar ou escolher o dono desliga a marca.
      */
     @Transactional
     public EdicaoTransacaoResponse voltarParaCaixa(Long id) {
@@ -185,13 +186,18 @@ public class CaixaService {
                     cb.isNull(root.get("regra")),
                     cb.notEqual(root.get("origemDescricao"), OrigemDescricao.MANUAL));
 
+            // Mandada de volta pelo "Voltar para a caixa": aparece mesmo sem pendência
+            Predicate revisaoManual = cb.isTrue(root.<Boolean>get("revisarDeNovo"));
+
             Predicate pendencia;
             if (motivo == MotivoPendencia.SEM_DONO) {
                 pendencia = semDono;
             } else if (motivo == MotivoPendencia.SEM_LEGENDA) {
                 pendencia = semLegenda;
+            } else if (motivo == MotivoPendencia.REVISAO_MANUAL) {
+                pendencia = revisaoManual;
             } else {
-                pendencia = cb.or(semDono, semLegenda);
+                pendencia = cb.or(semDono, semLegenda, revisaoManual);
             }
             return cb.and(gastoNaoRevisado, pendencia);
         };

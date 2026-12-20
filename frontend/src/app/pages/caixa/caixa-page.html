@@ -78,7 +78,7 @@
             <span class="etiqueta">{{ item.parcela }}</span>
           }
           @for (m of item.motivos; track m) {
-            <span class="etiqueta pendencia">{{ m === 'SEM_DONO' ? 'sem dono' : 'sem nome' }}</span>
+            <span class="etiqueta pendencia">{{ rotuloMotivo(m) }}</span>
           }
         </div>
         <div class="linha-2 suave">
