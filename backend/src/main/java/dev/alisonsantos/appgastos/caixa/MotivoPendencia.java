@@ -15,7 +15,10 @@ public enum MotivoPendencia {
     SEM_DONO,
 
     /** Nenhuma regra da legenda reconheceu a descrição, e ela não foi editada à mão. */
-    SEM_LEGENDA;
+    SEM_LEGENDA,
+
+    /** Você mandou voltar para a caixa ("Voltar para a caixa"): reaparece mesmo com dono e nome. */
+    REVISAO_MANUAL;
 
     /**
      * Os motivos de uma transação estar pendente. Lista vazia = não está pendente.
@@ -31,6 +34,9 @@ public enum MotivoPendencia {
         }
         if (transacao.getRegra() == null && transacao.getOrigemDescricao() != OrigemDescricao.MANUAL) {
             motivos.add(SEM_LEGENDA);
+        }
+        if (transacao.isRevisarDeNovo()) {
+            motivos.add(REVISAO_MANUAL);
         }
         return motivos;
     }

@@ -38,7 +38,7 @@ export interface PessoaResumo {
 
 // ---------------------------------------------------------------- caixa
 
-export type MotivoPendencia = 'SEM_DONO' | 'SEM_LEGENDA';
+export type MotivoPendencia = 'SEM_DONO' | 'SEM_LEGENDA' | 'REVISAO_MANUAL';
 
 /** Uma parte da divisão de uma compra (ItemCaixaResponse.ParteResumo) */
 export interface ParteCaixa {
@@ -71,6 +71,7 @@ export interface ResumoCaixa {
   total: number;
   semDono: number;
   semLegenda: number;
+  revisaoManual: number;
 }
 
 /** ResultadoConfirmacao */

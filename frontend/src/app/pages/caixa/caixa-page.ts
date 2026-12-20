@@ -54,6 +54,7 @@ export class CaixaPage {
     { motivo: null, rotulo: 'Todas' },
     { motivo: 'SEM_DONO', rotulo: 'Sem dono' },
     { motivo: 'SEM_LEGENDA', rotulo: 'Sem nome' },
+    { motivo: 'REVISAO_MANUAL', rotulo: 'Revisar de novo' },
   ];
 
   // ---------- estado da tela ----------
@@ -148,7 +149,17 @@ export class CaixaPage {
   contagem(motivo: MotivoPendencia | null): number | null {
     const r = this.resumo();
     if (!r) return null;
-    return motivo === 'SEM_DONO' ? r.semDono : motivo === 'SEM_LEGENDA' ? r.semLegenda : r.total;
+    if (motivo === 'SEM_DONO') return r.semDono;
+    if (motivo === 'SEM_LEGENDA') return r.semLegenda;
+    if (motivo === 'REVISAO_MANUAL') return r.revisaoManual;
+    return r.total;
+  }
+
+  /** O texto da etiqueta de cada motivo, no card */
+  rotuloMotivo(motivo: MotivoPendencia): string {
+    if (motivo === 'SEM_DONO') return 'sem dono';
+    if (motivo === 'SEM_LEGENDA') return 'sem nome';
+    return 'revisar de novo';
   }
 
   // ======================================================= ações
