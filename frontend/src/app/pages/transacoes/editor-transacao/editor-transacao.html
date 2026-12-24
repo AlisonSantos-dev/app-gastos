@@ -41,7 +41,21 @@
     </div>
   }
 
-  <!-- ===================== 1. DADOS ===================== -->
+  <!-- ===================== JÁ USADOS ANTES ===================== -->
+  @if (sugestoes().length > 0) {
+    <section class="sugestoes">
+      <h3>Já usados antes</h3>
+      <div class="chips">
+        @for (s of sugestoes(); track $index) {
+          <button type="button" class="chip" (click)="usarSugestao(s)" [disabled]="salvando()">
+            {{ s.nome }}@if (resumoDestino(s)) { <span class="suave"> · {{ resumoDestino(s) }}</span> }
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ===================== DADOS ===================== -->
   <section>
     <h3>Dados</h3>
 
@@ -55,29 +69,9 @@
       }
     </div>
 
-    <div class="duas-colunas">
-      <div class="campo">
-        <label for="categoria">Categoria</label>
-        <input id="categoria" [(ngModel)]="categoria" maxlength="60" placeholder="ex.: Mercado" />
-      </div>
-
-      <div class="campo">
-        <label for="dono">Dono</label>
-        <!-- [ngValue] guarda o NÚMERO do id (o [value] guardaria texto) -->
-        <select id="dono" [(ngModel)]="donoId" [disabled]="dividida()">
-          <option [ngValue]="null">— sem dono —</option>
-          @for (p of pessoas(); track p.id) {
-            <option [ngValue]="p.id">{{ p.nome }}</option>
-          }
-        </select>
-        @if (dividida()) {
-          <small class="suave">Compra dividida: o dono vem da divisão.</small>
-        } @else if (transacao().origemPessoa === 'MANUAL') {
-          <button type="button" class="link" (click)="restaurarDono()" [disabled]="salvando()">
-            Voltar ao dono automático
-          </button>
-        }
-      </div>
+    <div class="campo">
+      <label for="categoria">Categoria</label>
+      <input id="categoria" [(ngModel)]="categoria" maxlength="60" placeholder="ex.: Mercado" />
     </div>
 
     <div class="campo">
@@ -89,31 +83,36 @@
       <input type="checkbox" [(ngModel)]="contaNosGastos" />
       Conta nos gastos (desmarque para pagamento de fatura, transferência entre contas...)
     </label>
-
-    <button type="button" class="botao primario" (click)="salvarDados()" [disabled]="salvando()">
-      Salvar dados
-    </button>
   </section>
 
-  <!-- ===================== 2. DIVISÃO ===================== -->
+  <!-- ===================== DESTINO: UM DONO OU DIVIDIR ===================== -->
   <section>
-    <h3>Divisão</h3>
+    <h3>De quem é a compra</h3>
 
-    @if (dividida()) {
-      <ul class="partes-atuais">
-        @for (parte of transacao().divisao; track parte.pessoaId) {
-          <li>
-            <span>{{ parte.pessoa }}</span>
-            <strong>{{ parte.valor | currency: 'BRL' }}</strong>
-          </li>
+    <div class="modos" role="radiogroup" aria-label="Destino da compra">
+      <label><input type="radio" name="destino" value="DONO" [(ngModel)]="destinoTipo" /> Um dono</label>
+      <label><input type="radio" name="destino" value="DIVISAO" [(ngModel)]="destinoTipo" /> Dividir</label>
+    </div>
+
+    @if (destinoTipo === 'DONO') {
+      <div class="campo">
+        <label for="dono">Dono</label>
+        <!-- [ngValue] guarda o NÚMERO do id (o [value] guardaria texto) -->
+        <select id="dono" [(ngModel)]="donoId">
+          <option [ngValue]="null">— sem dono —</option>
+          @for (p of pessoas(); track p.id) {
+            <option [ngValue]="p.id">{{ p.nome }}</option>
+          }
+        </select>
+        @if (dividida()) {
+          <small class="suave">Hoje a compra está dividida. Escolher um dono desfaz a divisão ao salvar.</small>
+        } @else if (transacao().origemPessoa === 'MANUAL') {
+          <button type="button" class="link" (click)="restaurarDono()" [disabled]="salvando()">
+            Voltar ao dono automático
+          </button>
         }
-      </ul>
-      <button type="button" class="botao discreto" (click)="desfazerDivisao()" [disabled]="salvando()">
-        Desfazer divisão
-      </button>
-      <p class="suave pequeno">Para dividir de outro jeito, ajuste abaixo e clique em Dividir.</p>
-    }
-
+      </div>
+    } @else {
     @if (divisoesSalvas().length > 0) {
       <div class="campo">
         <label for="molde">Usar uma divisão salva</label>
@@ -186,49 +185,70 @@
       </p>
     }
 
-    <button type="button" class="botao primario" (click)="dividir()" [disabled]="salvando()">
-      Dividir
-    </button>
-  </section>
-
-  <!-- ===================== 3. REGRA ===================== -->
-  <section>
-    <h3>Criar regra</h3>
-    <p class="suave pequeno">
-      A regra vale para as compras que já existem e para as próximas. É assim que a aba "Sem nome" da caixa vai
-      diminuindo.
-    </p>
-
-    <div class="campo">
-      <label for="chave">Quando a descrição do banco contiver</label>
-      <input id="chave" [(ngModel)]="regraChave" maxlength="255" />
-    </div>
-
-    <div class="duas-colunas">
-      <div class="campo">
-        <label for="regra-nome">Chamar de</label>
-        <input id="regra-nome" [(ngModel)]="regraNome" maxlength="255" placeholder="ex.: Mercado Bom Dia" />
-      </div>
-      <div class="campo">
-        <label for="regra-dono">E o dono é</label>
-        <select id="regra-dono" [(ngModel)]="regraDonoId">
-          <option [ngValue]="null">— não mudar —</option>
-          @for (p of pessoas(); track p.id) {
-            <option [ngValue]="p.id">{{ p.nome }}</option>
-          }
-        </select>
-      </div>
-    </div>
-
-    @if (transacao().cartao) {
-      <label class="caixinha">
-        <input type="checkbox" [(ngModel)]="regraSoNesteCartao" />
-        Só no cartão {{ transacao().cartao }}
-      </label>
     }
-
-    <button type="button" class="botao discreto" (click)="criarRegra()" [disabled]="salvando()">
-      Criar regra
-    </button>
   </section>
+
+  <!-- ===================== REGRA (recolhida) ===================== -->
+  <section>
+    @if (!regraAberta()) {
+      <button type="button" class="botao discreto" (click)="regraAberta.set(true)">
+        Criar regra para este estabelecimento
+      </button>
+    } @else {
+      <h3>Criar regra</h3>
+      <p class="aviso-regra">
+        A regra vale para TODAS as compras deste estabelecimento, as de agora e as próximas.
+      </p>
+      <div class="campo">
+        <label for="chave">Quando a descrição do banco contiver</label>
+        <input id="chave" [(ngModel)]="regraChave" maxlength="255" />
+      </div>
+
+      <div class="duas-colunas">
+        <div class="campo">
+          <label for="regra-nome">Chamar de</label>
+          <input id="regra-nome" [(ngModel)]="regraNome" maxlength="255" placeholder="ex.: Mercado Bom Dia" />
+        </div>
+        <div class="campo">
+          <label for="regra-dono">E o dono é</label>
+          <select id="regra-dono" [(ngModel)]="regraDonoId">
+            <option [ngValue]="null">— não mudar —</option>
+            @for (p of pessoas(); track p.id) {
+              <option [ngValue]="p.id">{{ p.nome }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (transacao().cartao) {
+        <label class="caixinha">
+          <input type="checkbox" [(ngModel)]="regraSoNesteCartao" />
+          Só no cartão {{ transacao().cartao }}
+        </label>
+      }
+
+      <button type="button" class="botao discreto" (click)="criarRegra()" [disabled]="salvando()">
+        Criar regra
+      </button>
+    }
+  </section>
+
+  <!-- ===================== RODAPÉ FIXO: UM SALVAR SÓ ===================== -->
+  <footer class="rodape">
+    @if (mostrarConfirmar()) {
+      <button type="button" class="botao primario" (click)="salvar(true)" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando...' : 'Salvar e confirmar' }}
+      </button>
+    }
+    <button
+      type="button"
+      class="botao"
+      [class.primario]="!mostrarConfirmar()"
+      [class.discreto]="mostrarConfirmar()"
+      (click)="salvar(false)"
+      [disabled]="salvando()"
+    >
+      {{ naCaixa() ? 'Só salvar' : 'Salvar' }}
+    </button>
+  </footer>
 </aside>

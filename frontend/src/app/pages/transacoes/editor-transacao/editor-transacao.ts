@@ -11,10 +11,12 @@
  *   <app-editor-transacao [transacao]="t" [pessoas]="pessoas()"
  *                         (alterou)="aoAlterar($event)" (fechar)="fecharEditor()" />
  *
- * O painel tem 3 partes:
- *   1. Dados: nome, categoria, dono, se conta nos gastos, observação.
- *   2. Divisão: dividir a compra entre pessoas (igual, por valor ou por %).
- *   3. Regra: "sempre que aparecer esta descrição, faça isto" (vale para o futuro também).
+ * O painel tem:
+ *   - "Já usados antes": atalhos com nomes que você já deu a esta descrição do banco.
+ *   - UM formulário só: nome, categoria, observação e o destino (um dono OU a divisão
+ *     entre pessoas: igual, por valor ou por %). Quem grava é o rodapé fixo, com
+ *     "Salvar e confirmar" e "Só salvar": uma requisição só, numa transação do banco.
+ *   - Regra (recolhida): "sempre que aparecer esta descrição, faça isto". Tem o próprio botão.
  */
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
@@ -29,8 +31,10 @@ import {
   DivisaoSalva,
   EdicaoTransacao,
   ModoDivisao,
+  PedidoSalvar,
   Pessoa,
   ResultadoEdicao,
+  SugestaoNome,
   Transacao,
 } from '../../../shared/modelos';
 
@@ -69,6 +73,8 @@ export class EditorTransacao {
   // ---------- o que vem do pai ----------
   readonly transacao = input.required<Transacao>();
   readonly pessoas = input.required<Pessoa[]>();
+  /** Aberto pela Caixa de entrada? (aí o "Salvar e confirmar" é o botão principal e fecha a gaveta) */
+  readonly naCaixa = input(false);
 
   // ---------- o que vai para o pai ----------
   readonly alterou = output<AvisoAlteracao>();
@@ -82,10 +88,14 @@ export class EditorTransacao {
   readonly divisoesSalvas = signal<DivisaoSalva[]>([]);
   readonly novaPessoaAberta = signal(false);
   readonly criandoPessoa = signal(false);
+  readonly sugestoes = signal<SugestaoNome[]>([]);
+  readonly regraAberta = signal(false);
 
   /** A compra é parcelada? (aí aparece a opção "aplicar em todas as parcelas") */
   readonly parcelada = computed(() => !!this.transacao().parcela);
   readonly dividida = computed(() => this.transacao().divisao.length > 0);
+  /** O botão "Salvar e confirmar" aparece na Caixa e, fora dela, só se a compra ainda não foi revisada */
+  readonly mostrarConfirmar = computed(() => this.naCaixa() || !this.transacao().revisada);
 
   // ---------- campos do formulário (ligados com [(ngModel)]) ----------
   // 1. Dados
@@ -96,10 +106,13 @@ export class EditorTransacao {
   observacao = '';
   propagar = true;
 
-  // 2. Divisão
+  // 2. Destino: um dono OU a divisão
+  destinoTipo: 'DONO' | 'DIVISAO' = 'DONO';
   modo: ModoDivisao = 'IGUAL';
   linhas: LinhaDivisao[] = [];
   novaPessoaNome = '';
+  /** Como a divisão estava ao abrir: serve para saber se o destino mudou */
+  private assinaturaInicial = '';
 
   // 3. Regra
   regraChave = '';
@@ -123,7 +136,10 @@ export class EditorTransacao {
      */
     effect(() => {
       const t = this.transacao();
-      untracked(() => this.preencher(t, this.pessoas()));
+      untracked(() => {
+        this.preencher(t, this.pessoas());
+        this.carregarSugestoes(t.id);
+      });
     });
 
     /*
@@ -157,7 +173,10 @@ export class EditorTransacao {
     this.observacao = t.observacao ?? '';
     this.propagar = true;
 
-    this.modo = 'IGUAL';
+    // Compra já dividida abre em PERCENTUAL (as partes guardam o %): com "Igual" o
+    // formulário pareceria mudado e uma divisão 60/40 viraria 50/50 ao salvar.
+    this.destinoTipo = t.divisao.length > 0 ? 'DIVISAO' : 'DONO';
+    this.modo = t.divisao.length > 0 ? 'PERCENTUAL' : 'IGUAL';
     this.linhas = pessoas.map((p) => {
       const parte = t.divisao.find((d) => d.pessoaId === p.id);
       return {
@@ -168,6 +187,8 @@ export class EditorTransacao {
         percentual: parte?.percentual ?? null,
       };
     });
+    this.assinaturaInicial = this.assinaturaDivisao();
+    this.regraAberta.set(false);
 
     this.regraChave = semNumeroDaParcela(t.descricaoBanco);
     this.regraNome = t.descricao !== t.descricaoBanco ? t.descricao : '';
@@ -175,29 +196,106 @@ export class EditorTransacao {
     this.regraSoNesteCartao = false;
   }
 
-  // ======================================================= 1. dados
+  // ======================================================= já usados antes
 
-  salvarDados(): void {
-    const t = this.transacao();
-    const dono = this.pessoas().find((p) => p.id === t.pessoaId);
+  private carregarSugestoes(id: number): void {
+    this.sugestoes.set([]);
+    this.transacaoService.sugestoes(id).subscribe({
+      // Se você já abriu outra compra, a resposta velha é descartada
+      next: (lista) => {
+        if (this.transacao().id === id) this.sugestoes.set(lista);
+      },
+      error: () => undefined, // os atalhos são um extra: sem eles o editor funciona igual
+    });
+  }
 
-    // Monta o pedido SÓ com o que mudou (o PATCH não mexe no que não foi enviado)
-    const pedido: EdicaoTransacao = {};
-    if (this.nome.trim() && this.nome.trim() !== t.descricao) pedido.descricao = this.nome.trim();
-    if (this.categoria.trim() !== (t.categoria ?? '')) {
-      if (this.categoria.trim()) pedido.categoria = this.categoria.trim();
-      else pedido.restaurarCategoria = true;
+  /** Um toque no atalho preenche o formulário (nome, categoria e destino). Não salva sozinho. */
+  usarSugestao(s: SugestaoNome): void {
+    this.erro.set(null);
+    this.nome = s.nome;
+    this.categoria = s.categoria ?? '';
+
+    if (s.destino?.tipo === 'DONO' && s.destino.pessoaId) {
+      this.destinoTipo = 'DONO';
+      this.donoId = s.destino.pessoaId;
+    } else if (s.destino?.tipo === 'DIVISAO' && s.destino.partes) {
+      const partes = s.destino.partes;
+      this.destinoTipo = 'DIVISAO';
+      this.modo = 'PERCENTUAL'; // sempre em %: o valor muda de um mês para o outro
+      this.linhas = this.linhas.map((l) => {
+        const parte = partes.find((p) => p.pessoaId === l.pessoaId);
+        return { ...l, marcada: !!parte, percentual: parte?.percentual ?? null, valor: null };
+      });
     }
-    if (this.donoId && this.donoId !== dono?.id) pedido.pessoaId = this.donoId;
-    if (this.contaNosGastos !== t.contaNosGastos) pedido.contaNosGastos = this.contaNosGastos;
-    if (this.observacao !== (t.observacao ?? '')) pedido.observacao = this.observacao;
+  }
 
-    if (Object.keys(pedido).length === 0) {
-      this.erro.set('Nada mudou.');
+  /** Resumo curto do destino do atalho, ex.: "Marlene + Nelson" */
+  resumoDestino(s: SugestaoNome): string {
+    if (s.destino?.tipo === 'DONO') return s.destino.pessoaNome ?? '';
+    return s.destino?.partes?.map((p) => p.nome).join(' + ') ?? '';
+  }
+
+  // ======================================================= salvar (um só)
+
+  /**
+   * O salvar único: monta o pedido SÓ com o que mudou e manda tudo numa requisição.
+   * O backend grava numa transação só: se uma parte falhar, nada é gravado.
+   */
+  salvar(confirmar: boolean): void {
+    const t = this.transacao();
+    const pedido: PedidoSalvar = { propagarParcelas: this.propagar, confirmar };
+
+    if (this.nome.trim() && this.nome.trim() !== t.descricao) pedido.descricao = this.nome.trim();
+    if (this.categoria.trim() !== (t.categoria ?? '')) pedido.categoria = this.categoria.trim();
+    if (this.observacao !== (t.observacao ?? '')) pedido.observacao = this.observacao;
+    if (this.contaNosGastos !== t.contaNosGastos) pedido.contaNosGastos = this.contaNosGastos;
+
+    if (this.destinoTipo === 'DONO') {
+      if (!this.donoId && this.dividida()) {
+        this.erro.set('Escolha o dono, ou mantenha "Dividir" para continuar com a divisão.');
+        return;
+      }
+      if (this.donoId && this.donoId !== t.pessoaId) {
+        pedido.destino = { tipo: 'DONO', pessoaId: this.donoId };
+      }
+    } else if (!this.dividida() || this.assinaturaDivisao() !== this.assinaturaInicial) {
+      const marcadas = this.linhas.filter((l) => l.marcada);
+      if (marcadas.length < 2) {
+        this.erro.set('Marque pelo menos 2 pessoas para dividir.');
+        return;
+      }
+      pedido.destino = {
+        tipo: 'DIVISAO',
+        modo: this.modo,
+        partes: marcadas.map((l) => ({
+          pessoaId: l.pessoaId,
+          ...(this.modo === 'VALOR' ? { valor: l.valor ?? 0 } : {}),
+          ...(this.modo === 'PERCENTUAL' ? { percentual: l.percentual ?? 0 } : {}),
+        })),
+      };
+    }
+
+    const mudouAlgo = Object.keys(pedido).some((k) => !['propagarParcelas', 'confirmar'].includes(k));
+    if (!mudouAlgo && !confirmar) {
+      this.erro.set('Você ainda não mudou nada. Altere um campo para salvar.');
       return;
     }
-    pedido.propagarParcelas = this.propagar;
-    this.editar(pedido, 'Alterações salvas');
+
+    // Na Caixa, depois de confirmar a gaveta fecha: a compra já saiu da fila
+    const fecharDepois = confirmar && this.naCaixa();
+    this.executar(
+      this.transacaoService.salvar(t.id, pedido),
+      confirmar ? (mudouAlgo ? 'Salvo e confirmado' : 'Confirmado') : 'Alterações salvas',
+      fecharDepois ? () => this.fechar.emit() : undefined,
+    );
+  }
+
+  /** O que identifica a divisão do formulário: serve para saber se ela mudou desde que abriu */
+  private assinaturaDivisao(): string {
+    const partes = this.linhas
+      .filter((l) => l.marcada)
+      .map((l) => `${l.pessoaId}:${this.modo === 'VALOR' ? l.valor : this.modo === 'PERCENTUAL' ? l.percentual : ''}`);
+    return `${this.modo}|${partes.join(',')}`;
   }
 
   /** Volta a usar o nome que veio do banco (ou o da regra) */
@@ -219,7 +317,7 @@ export class EditorTransacao {
     this.executar(this.transacaoService.editar(this.transacao().id, pedido), verbo);
   }
 
-  // ======================================================= 2. divisão
+  // ======================================================= divisão (parte do destino)
 
   /** Preenche a divisão a partir de um molde salvo (ex.: "Pais 50/50") */
   usarDivisaoSalva(id: string): void {
@@ -244,27 +342,6 @@ export class EditorTransacao {
       return Math.round((100 - soma) * 100) / 100;
     }
     return 0;
-  }
-
-  dividir(): void {
-    const marcadas = this.linhas.filter((l) => l.marcada);
-    if (marcadas.length < 2) {
-      this.erro.set('Marque pelo menos 2 pessoas para dividir.');
-      return;
-    }
-    const partes = marcadas.map((l) => ({
-      pessoaId: l.pessoaId,
-      ...(this.modo === 'VALOR' ? { valor: l.valor ?? 0 } : {}),
-      ...(this.modo === 'PERCENTUAL' ? { percentual: l.percentual ?? 0 } : {}),
-    }));
-    this.executar(
-      this.transacaoService.dividir(this.transacao().id, { modo: this.modo, partes, propagarParcelas: this.propagar }),
-      'Compra dividida',
-    );
-  }
-
-  desfazerDivisao(): void {
-    this.executar(this.transacaoService.desfazerDivisao(this.transacao().id, this.propagar), 'Divisão desfeita');
   }
 
   /** Abre o campo de nome para criar uma pessoa sem sair do editor */
@@ -308,7 +385,7 @@ export class EditorTransacao {
       });
   }
 
-  // ======================================================= 3. regra
+  // ======================================================= regra (recolhida)
 
   criarRegra(): void {
     if (!this.regraChave.trim()) {
@@ -345,7 +422,7 @@ export class EditorTransacao {
   // ======================================================= apoio
 
   /** O "molde" das ações: chama a API, avisa o pai ou mostra o erro */
-  private executar(chamada: ReturnType<TransacaoService['editar']>, verbo: string): void {
+  private executar(chamada: ReturnType<TransacaoService['editar']>, verbo: string, depois?: () => void): void {
     this.salvando.set(true);
     this.erro.set(null);
     chamada.subscribe({
@@ -356,6 +433,7 @@ export class EditorTransacao {
           mensagem: `${verbo}${n > 1 ? ` em ${n} lançamentos (parcelas da mesma compra)` : ''}.`,
           resultado,
         });
+        depois?.();
       },
       error: (falha: HttpErrorResponse) => this.falhou(falha),
     });

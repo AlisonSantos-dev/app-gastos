@@ -4,6 +4,8 @@
  * Espelha três controllers do backend:
  *   TransacaoController        GET    /api/transacoes
  *   EdicaoTransacaoController  PATCH  /api/transacoes/{id}
+ *   SalvarESugerirController   POST   /api/transacoes/{id}/salvar
+ *                              GET    /api/transacoes/{id}/sugestoes
  *   DivisaoController          PUT    /api/transacoes/{id}/divisao
  *                              DELETE /api/transacoes/{id}/divisao
  */
@@ -17,7 +19,10 @@ import {
   FiltroTransacoes,
   Pagina,
   PedidoDivisao,
+  PedidoSalvar,
   ResultadoEdicao,
+  ResultadoSalvar,
+  SugestaoNome,
   Transacao,
 } from '../shared/modelos';
 
@@ -52,6 +57,16 @@ export class TransacaoService {
 
   editar(id: number, pedido: EdicaoTransacao): Observable<ResultadoEdicao> {
     return this.http.patch<ResultadoEdicao>(`${this.url}/${id}`, pedido);
+  }
+
+  /** POST /api/transacoes/{id}/salvar: nome, categoria, destino e confirmar, numa transação só */
+  salvar(id: number, pedido: PedidoSalvar): Observable<ResultadoSalvar> {
+    return this.http.post<ResultadoSalvar>(`${this.url}/${id}/salvar`, pedido);
+  }
+
+  /** GET /api/transacoes/{id}/sugestoes: os nomes "já usados antes" para esta descrição do banco */
+  sugestoes(id: number): Observable<SugestaoNome[]> {
+    return this.http.get<SugestaoNome[]>(`${this.url}/${id}/sugestoes`);
   }
 
   /** PUT /api/transacoes/{id}/divisao */
