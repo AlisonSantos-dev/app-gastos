@@ -22,6 +22,19 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long>,
         JpaSpecificationExecutor<Transacao> {
 
     /**
+     * Compras com nome dado à mão cuja descrição do banco contém o padrão (já em
+     * maiúsculas, ex.: "%SANEPAR%"). É só um pré-filtro: quem confere a igualdade
+     * de verdade é o SugestaoNomeService, em Java. Traz o dono já carregado.
+     */
+    @Query("""
+            SELECT t FROM Transacao t
+            LEFT JOIN FETCH t.pessoa
+            WHERE t.origemDescricao = dev.alisonsantos.appgastos.transacao.OrigemDescricao.MANUAL
+              AND UPPER(t.descricaoBanco) LIKE :padrao
+            """)
+    List<Transacao> findManuaisComDescricaoParecida(@Param("padrao") String padrao);
+
+    /**
      * Usado na sincronização: se a transação já existe, é atualizada
      * (ex.: passou de PENDENTE para CONFIRMADA); se não, é criada.
      */

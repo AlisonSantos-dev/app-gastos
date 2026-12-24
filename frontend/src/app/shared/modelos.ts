@@ -206,6 +206,44 @@ export interface ResultadoEdicao {
 
 export type ModoDivisao = 'IGUAL' | 'VALOR' | 'PERCENTUAL';
 
+/** DestinoRequest: para quem vai a compra (um dono ou uma divisão) */
+export interface DestinoSalvar {
+  tipo: 'DONO' | 'DIVISAO';
+  pessoaId?: number;
+  modo?: ModoDivisao;
+  partes?: { pessoaId: number; valor?: number; percentual?: number }[];
+}
+
+/** SalvarTransacaoRequest: o salvar único do editor (só o que mudou) */
+export interface PedidoSalvar {
+  descricao?: string;
+  categoria?: string;      // texto vazio = volta para a categoria automática
+  observacao?: string;
+  contaNosGastos?: boolean;
+  destino?: DestinoSalvar;
+  propagarParcelas: boolean;
+  confirmar: boolean;
+}
+
+/** SalvarTransacaoResponse */
+export interface ResultadoSalvar extends ResultadoEdicao {
+  confirmada: boolean;
+}
+
+/** SugestaoNomeResponse: um atalho do "Já usados antes" (a divisão sempre em percentual) */
+export interface SugestaoNome {
+  nome: string;
+  categoria: string | null;
+  usos: number;
+  ultimaVez: string;
+  destino: {
+    tipo: 'DONO' | 'DIVISAO';
+    pessoaId: number | null;
+    pessoaNome: string | null;
+    partes: { pessoaId: number; nome: string; percentual: number }[] | null;
+  } | null;
+}
+
 /** DivisaoRequest */
 export interface PedidoDivisao {
   modo: ModoDivisao;

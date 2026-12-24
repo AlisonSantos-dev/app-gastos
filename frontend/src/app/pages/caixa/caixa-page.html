@@ -183,6 +183,7 @@
   <div class="gaveta-fundo" (click)="fecharEditor()" aria-hidden="true"></div>
   <div class="gaveta" role="dialog" aria-modal="true" aria-label="Editar compra">
     <app-editor-transacao
+      [naCaixa]="true"
       [transacao]="t"
       [pessoas]="pessoas()"
       (alterou)="aoAlterar($event)"
