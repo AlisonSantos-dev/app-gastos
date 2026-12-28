@@ -31,7 +31,7 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './core/auth/auth.guard';
-import { permissaoGuard } from './core/auth/permissao.guard';
+import { permissaoDaFamiliaGuard, permissaoGuard } from './core/auth/permissao.guard';
 import { Shell } from './layout/shell/shell';
 import { LoginPage } from './pages/login/login-page';
 import { InicioPage } from './pages/inicio/inicio-page';
@@ -78,7 +78,7 @@ export const routes: Routes = [
       },
       {
         path: 'conta-corrente',
-        canActivate: [permissaoGuard('CONTA_CORRENTE_VER')],
+        canActivate: [permissaoDaFamiliaGuard('CONTA_CORRENTE_VER')],
         title: 'Conta corrente · App Gastos',
         loadComponent: () => import('./pages/conta-corrente/conta-corrente-page').then((m) => m.ContaCorrentePage),
       },
@@ -116,7 +116,7 @@ export const routes: Routes = [
       },
       {
         path: 'cadastros',
-        canActivate: [permissaoGuard('CADASTROS_VER')],
+        canActivate: [permissaoDaFamiliaGuard('CADASTROS_VER')],
         loadComponent: () => import('./pages/cadastros/cadastros-page').then((m) => m.CadastrosPage),
         // ROTAS FILHAS: aparecem no <router-outlet /> da CadastrosPage
         children: [

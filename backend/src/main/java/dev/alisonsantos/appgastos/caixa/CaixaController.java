@@ -61,7 +61,7 @@ public class CaixaController {
     @PreAuthorize(Autorizacao.CAIXA_EDITAR)
     @PostMapping("/{id}/confirmar")
     public ResultadoConfirmacao confirmarUma(@PathVariable Long id) {
-        return caixaService.confirmar(List.of(id));
+        return caixaService.confirmarUma(id);
     }
 
     @PreAuthorize(Autorizacao.EDITAR_TRANSACOES)
@@ -76,7 +76,7 @@ public class CaixaController {
         return caixaService.confirmar(pedido.ids());
     }
 
-    @PreAuthorize(Autorizacao.CAIXA_EDITAR)
+    @PreAuthorize(Autorizacao.CAIXA_EM_MASSA)
     @PostMapping("/confirmar-ate")
     public ResultadoConfirmacao confirmarAte(@Valid @RequestBody ConfirmarAteRequest pedido) {
         return caixaService.confirmarAte(pedido.data());

@@ -1,5 +1,6 @@
 package dev.alisonsantos.appgastos.contestacao;
 
+import dev.alisonsantos.appgastos.escopo.EscopoPessoa;
 import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.comum.RegraNegocioException;
 import dev.alisonsantos.appgastos.pessoa.Pessoa;
@@ -22,10 +23,12 @@ public class ContestacaoService {
 
     private final ContestacaoRepository repository;
     private final UsuarioAtual usuarioAtual;
+    private final EscopoPessoa escopo;
 
-    public ContestacaoService(ContestacaoRepository repository, UsuarioAtual usuarioAtual) {
+    public ContestacaoService(ContestacaoRepository repository, UsuarioAtual usuarioAtual, EscopoPessoa escopo) {
         this.repository = repository;
         this.usuarioAtual = usuarioAtual;
+        this.escopo = escopo;
     }
 
     // ------------------------------------------------------------------
@@ -67,7 +70,12 @@ public class ContestacaoService {
 
     @Transactional(readOnly = true)
     public List<ContestacaoResponse> listar(StatusContestacao status) {
-        return repository.findByStatusOrderByCriadoEmAsc(status).stream().map(ContestacaoResponse::de).toList();
+        // Quem não vê a família toda só enxerga as contestações da própria pessoa
+        Long restrita = escopo.pessoaRestrita();
+        return repository.findByStatusOrderByCriadoEmAsc(status).stream()
+                .filter(c -> restrita == null || restrita.equals(c.getPessoa().getId()))
+                .map(ContestacaoResponse::de)
+                .toList();
     }
 
     /**
@@ -79,6 +87,10 @@ public class ContestacaoService {
     public ContestacaoResponse resolver(Long id, boolean aceita, String resposta) {
         Contestacao contestacao = repository.findById(id)
                 .orElseThrow(() -> RecursoNaoEncontradoException.de("Contestação", id));
+        Long restrita = escopo.pessoaRestrita();
+        if (restrita != null && !restrita.equals(contestacao.getPessoa().getId())) {
+            throw RecursoNaoEncontradoException.de("Contestação", id);
+        }
         contestacao.resolver(aceita, resposta == null || resposta.isBlank() ? null : resposta.trim());
         return ContestacaoResponse.de(contestacao);
     }

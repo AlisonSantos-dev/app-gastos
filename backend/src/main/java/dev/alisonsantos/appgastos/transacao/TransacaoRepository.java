@@ -35,6 +35,18 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long>,
     List<Transacao> findManuaisComDescricaoParecida(@Param("padrao") String padrao);
 
     /**
+     * Os cartões em que a pessoa tem compras (como dona ou com uma parte da divisão).
+     * Alimenta as listas de contas e cartões de quem só vê os dados da própria pessoa.
+     */
+    @Query("""
+            SELECT DISTINCT t.cartao.id FROM Transacao t
+            WHERE t.cartao IS NOT NULL
+              AND (t.pessoa.id = :pessoaId
+                   OR EXISTS (SELECT r.id FROM Rateio r WHERE r.transacao = t AND r.pessoa.id = :pessoaId))
+            """)
+    List<Long> idsDeCartoesComComprasDe(@Param("pessoaId") Long pessoaId);
+
+    /**
      * Usado na sincronização: se a transação já existe, é atualizada
      * (ex.: passou de PENDENTE para CONFIRMADA); se não, é criada.
      */

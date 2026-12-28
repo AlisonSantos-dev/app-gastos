@@ -3,6 +3,7 @@ package dev.alisonsantos.appgastos.cartao;
 import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.comum.RegraNegocioException;
 import dev.alisonsantos.appgastos.destino.DestinoService;
+import dev.alisonsantos.appgastos.escopo.EscopoPessoa;
 import dev.alisonsantos.appgastos.pessoa.Pessoa;
 import dev.alisonsantos.appgastos.pessoa.PessoaService;
 import org.springframework.data.domain.Sort;
@@ -30,9 +31,11 @@ public class CartaoService {
     private final CartaoRepository cartaoRepository;
     private final PessoaService pessoaService;
     private final DestinoService destinoService;
+    private final EscopoPessoa escopo;
 
     public CartaoService(CartaoRepository cartaoRepository, PessoaService pessoaService,
-                         DestinoService destinoService) {
+                         DestinoService destinoService, EscopoPessoa escopo) {
+        this.escopo = escopo;
         this.cartaoRepository = cartaoRepository;
         this.pessoaService = pessoaService;
         this.destinoService = destinoService;
@@ -40,14 +43,23 @@ public class CartaoService {
 
     @Transactional(readOnly = true)
     public List<CartaoResponse> listar() {
-        return cartaoRepository.findAll(Sort.by("conta.nome", "ultimosDigitos")).stream()
+        List<Cartao> todos = cartaoRepository.findAll(Sort.by("conta.nome", "ultimosDigitos"));
+        // Quem não vê a família toda só recebe os cartões da própria pessoa
+        Set<Long> visiveis = escopo.cartoesVisiveis(todos);
+        return todos.stream()
+                .filter(cartao -> visiveis == null || visiveis.contains(cartao.getId()))
                 .map(CartaoResponse::de)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public CartaoResponse buscar(Long id) {
-        return CartaoResponse.de(encontrar(id));
+        Cartao cartao = encontrar(id);
+        Set<Long> visiveis = escopo.cartoesVisiveis(List.of(cartao));
+        if (visiveis != null && !visiveis.contains(id)) {
+            throw RecursoNaoEncontradoException.de("Cartão", id);
+        }
+        return CartaoResponse.de(cartao);
     }
 
     @Transactional

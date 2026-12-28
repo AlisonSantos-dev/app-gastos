@@ -5,6 +5,10 @@
   </div>
 </header>
 
+@if (!veFamilia()) {
+  <p class="aviso-escopo suave">Mostrando só as suas compras.</p>
+}
+
 <!-- Abas de filtro -->
 <nav class="abas" aria-label="Filtrar">
   @for (f of filtros; track f.rotulo) {
@@ -34,6 +38,7 @@
     Confirmar marcadas ({{ selecionados().size }})
   </button>
 
+  @if (veFamilia()) {
   <div class="confirmar-ate">
     <!--
       [(ngModel)] = "ligação nos dois sentidos": o que você digita vai para a
@@ -44,6 +49,7 @@
       Confirmar tudo até a data
     </button>
   </div>
+  }
 </div>
 }
 

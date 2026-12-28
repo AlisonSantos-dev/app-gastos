@@ -1,5 +1,9 @@
 <h1>Recebimentos</h1>
 
+@if (!auth.veFamilia()) {
+  <p class="aviso-escopo suave">Mostrando só os seus dados.</p>
+}
+
 <div class="topo">
   <app-seletor-mes [(competencia)]="competencia" />
 </div>

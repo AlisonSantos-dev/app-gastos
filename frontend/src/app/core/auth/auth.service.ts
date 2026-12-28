@@ -40,6 +40,12 @@ export class AuthService {
   readonly estaLogado = computed(() => this.sessao() !== null);
   /** As permissões do perfil de quem está logado (vêm do backend, a cada atualização) */
   readonly permissoes = computed(() => new Set(this.usuario()?.permissoes ?? []));
+  /**
+   * Vê os dados da família toda? Sem isto, as telas "por pessoa" (Caixa, Cartão de crédito, Fechamento,
+   * Recebimentos, Contestações) mostram só o que é da própria pessoa: o backend é quem filtra,
+   * aqui só escondemos o que não serve (filtro de pessoa, ações em massa, Pix, publicar o mês).
+   */
+  readonly veFamilia = computed(() => this.permissoes().has('DADOS_FAMILIA_VER'));
   readonly nome = computed(() => this.usuario()?.pessoa ?? this.usuario()?.email ?? '');
 
   /**

@@ -3,6 +3,7 @@ package dev.alisonsantos.appgastos.transacao;
 import dev.alisonsantos.appgastos.comum.PaginaResponse;
 import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.divisao.Rateio;
+import dev.alisonsantos.appgastos.escopo.EscopoPessoa;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -37,9 +38,11 @@ public class TransacaoConsultaService {
     private static final int TAMANHO_MAXIMO = 200;
 
     private final TransacaoRepository transacaoRepository;
+    private final EscopoPessoa escopo;
 
-    public TransacaoConsultaService(TransacaoRepository transacaoRepository) {
+    public TransacaoConsultaService(TransacaoRepository transacaoRepository, EscopoPessoa escopo) {
         this.transacaoRepository = transacaoRepository;
+        this.escopo = escopo;
     }
 
     @Transactional(readOnly = true)
@@ -49,16 +52,18 @@ public class TransacaoConsultaService {
         Pageable paginacao = PageRequest.of(Math.max(pagina, 0), tamanhoSeguro,
                 Sort.by(Sort.Direction.DESC, "dataTransacao").and(Sort.by(Sort.Direction.DESC, "id")));
 
-        Page<Transacao> resultado = transacaoRepository.findAll(especificacao(filtro), paginacao);
+        // Quem não vê a família toda só recebe as compras da própria pessoa (e a conta corrente nunca)
+        Page<Transacao> resultado = transacaoRepository.findAll(especificacao(filtro).and(escopo.filtro()), paginacao);
         return PaginaResponse.de(resultado.map(TransacaoResponse::de));
     }
 
     /** Uma transação só, pelo id (a Caixa usa para abrir o editor sem sair da tela). */
     @Transactional(readOnly = true)
     public TransacaoResponse buscarPorId(Long id) {
-        return transacaoRepository.findById(id)
-                .map(TransacaoResponse::de)
+        Transacao transacao = transacaoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Transação " + id + " não encontrada."));
+        escopo.exigirVisivel(transacao);
+        return TransacaoResponse.de(transacao);
     }
 
     /**

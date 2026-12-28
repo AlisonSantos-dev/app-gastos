@@ -52,6 +52,8 @@ export class CaixaPage {
 
   /** Sem CAIXA_EDITAR a caixa é só consulta: some o que confirma, escolhe dono ou edita */
   readonly podeEditar = computed(() => this.auth.pode('CAIXA_EDITAR'));
+  /** Sem DADOS_FAMILIA_VER, a Caixa mostra só as compras da própria pessoa (e some o "confirmar tudo até a data") */
+  readonly veFamilia = this.auth.veFamilia;
   private readonly pessoaService = inject(PessoaService);
   private readonly transacaoService = inject(TransacaoService);
 

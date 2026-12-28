@@ -1,5 +1,9 @@
 <h1>Fechamento</h1>
 
+@if (!auth.veFamilia()) {
+  <p class="aviso-escopo suave">Mostrando só os seus dados.</p>
+}
+
 <div class="topo">
   <!-- [(competencia)] = ligação nos dois sentidos com o model() do seletor -->
   <app-seletor-mes [(competencia)]="competencia" />
@@ -12,6 +16,8 @@
       <small class="suave">em {{ f.publicadoEm | date: 'dd/MM/yyyy HH:mm' }}</small>
     }
 
+    <!-- Publicar e reabrir o mês mexem no fechamento de todos: só quem vê a família -->
+    @if (auth.veFamilia()) {
     <div class="acoes">
       @if (publicado()) {
         <button type="button" class="botao discreto" (click)="reabrir()" [disabled]="processando()">Reabrir</button>
@@ -21,6 +27,7 @@
         </button>
       }
     </div>
+    }
   }
 </div>
 

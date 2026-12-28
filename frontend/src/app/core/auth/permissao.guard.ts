@@ -19,3 +19,14 @@ export function permissaoGuard(...permissoes: string[]): CanActivateFn {
     return auth.pode(...permissoes) ? true : inject(Router).createUrlTree(['/inicio']);
   };
 }
+
+/**
+ * O mesmo porteiro, mas para telas "da família" (Conta corrente, Cadastros): além da permissão
+ * da tela, exige DADOS_FAMILIA_VER, porque não existe "a parte da pessoa" nesses dados.
+ */
+export function permissaoDaFamiliaGuard(...permissoes: string[]): CanActivateFn {
+  return () => {
+    const auth = inject(AuthService);
+    return auth.pode(...permissoes) && auth.veFamilia() ? true : inject(Router).createUrlTree(['/inicio']);
+  };
+}

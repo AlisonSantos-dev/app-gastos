@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { RecebimentoService } from '../../servicos/recebimento.service';
 import { SeletorMes } from '../../shared/componentes/seletor-mes/seletor-mes';
 import { competenciaAtual, rotulo } from '../../shared/competencia';
@@ -50,6 +51,7 @@ function hoje(): string {
   styleUrl: './recebimentos-page.scss',
 })
 export class RecebimentosPage {
+  protected readonly auth = inject(AuthService);
   private readonly recebimentoService = inject(RecebimentoService);
 
   readonly competencia = signal(competenciaAtual());
@@ -93,6 +95,10 @@ export class RecebimentosPage {
   }
 
   carregarSugestoes(): void {
+    // Os Pix vêm da conta corrente (da família toda): sem DADOS_FAMILIA_VER o backend responde 403
+    if (!this.auth.veFamilia()) {
+      return;
+    }
     this.recebimentoService.sugestoes().subscribe({ next: (lista) => this.sugestoes.set(lista) });
   }
 

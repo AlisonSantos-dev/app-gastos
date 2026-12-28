@@ -26,6 +26,10 @@
 @if (verPainel()) {
   <!-- ===================== PAINEL DE GESTÃO (por permissão) ===================== -->
 
+  @if (!auth.veFamilia()) {
+    <p class="aviso-escopo suave">Mostrando só os seus dados.</p>
+  }
+
   <!-- Escolha do mês (componente reutilizável, ligado nos dois sentidos) -->
   @if (verFechamento() || sincronizarPermitido()) {
     <div class="seletor-mes">
@@ -165,7 +169,8 @@
       }
     </section>
 
-    <!-- As faturas batem com o banco? -->
+    <!-- As faturas batem com o banco? (total do cartão de todos: só para quem vê a família) -->
+    @if (auth.veFamilia()) {
     <section>
       <h2>
         Conferência das faturas
@@ -211,6 +216,7 @@
         </div>
       }
     </section>
+    }
 
     <!-- Alertas do fechamento -->
     @if (f.alertas.length > 0) {

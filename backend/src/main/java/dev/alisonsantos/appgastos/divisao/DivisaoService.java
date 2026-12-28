@@ -2,6 +2,7 @@ package dev.alisonsantos.appgastos.divisao;
 
 import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.comum.RegraNegocioException;
+import dev.alisonsantos.appgastos.escopo.EscopoPessoa;
 import dev.alisonsantos.appgastos.destino.DestinoPadrao;
 import dev.alisonsantos.appgastos.edicao.PropagadorParcelas;
 import dev.alisonsantos.appgastos.legenda.AplicadorLegenda;
@@ -38,11 +39,12 @@ public class DivisaoService {
     private final AplicadorLegenda aplicadorLegenda;
     private final DestinoPadrao destinoPadrao;
     private final DivisaoSalvaRepository divisaoSalvaRepository;
+    private final EscopoPessoa escopo;
 
     public DivisaoService(TransacaoRepository transacaoRepository, RegraRepository regraRepository,
                           PessoaService pessoaService, PropagadorParcelas propagadorParcelas,
                           AplicadorLegenda aplicadorLegenda, DestinoPadrao destinoPadrao,
-                          DivisaoSalvaRepository divisaoSalvaRepository) {
+                          DivisaoSalvaRepository divisaoSalvaRepository, EscopoPessoa escopo) {
         this.transacaoRepository = transacaoRepository;
         this.regraRepository = regraRepository;
         this.pessoaService = pessoaService;
@@ -50,11 +52,13 @@ public class DivisaoService {
         this.aplicadorLegenda = aplicadorLegenda;
         this.destinoPadrao = destinoPadrao;
         this.divisaoSalvaRepository = divisaoSalvaRepository;
+        this.escopo = escopo;
     }
 
     @Transactional
     public DivisaoResponse dividir(Long transacaoId, DivisaoRequest pedido) {
         Transacao transacao = encontrar(transacaoId);
+        escopo.exigirEditavel(transacao);
         if (!transacao.isContaNosGastos()) {
             throw new RegraNegocioException("Só gastos podem ser divididos. Esta transação é "
                     + transacao.getTipoLancamento() + ".");
@@ -68,7 +72,7 @@ public class DivisaoService {
         List<ParteCalculada> partes = CalculadoraDivisao.calcular(pedido.modo(), entradas, transacao.getValor());
 
         List<Transacao> alvos = pedido.devePropagar()
-                ? propagadorParcelas.parcelasDaMesmaCompra(transacao)
+                ? escopo.soEditaveis(transacao, propagadorParcelas.parcelasDaMesmaCompra(transacao))
                 : List.of(transacao);
 
         for (Transacao alvo : alvos) {
@@ -76,14 +80,17 @@ public class DivisaoService {
             alvo.aplicarDivisao(alvo == transacao ? partes : CalculadoraDivisao.redistribuir(partes, alvo.getValor()),
                     OrigemPessoa.DIVISAO);
         }
+        // Dividiu sem incluir a si mesmo? A compra sai do escopo e volta para a Caixa da família
+        escopo.devolverSeSaiuDoEscopo(alvos);
         return resposta(alvos);
     }
 
     @Transactional
     public DivisaoResponse desfazer(Long transacaoId, boolean propagarParcelas) {
         Transacao transacao = encontrar(transacaoId);
+        escopo.exigirEditavel(transacao);
         List<Transacao> alvos = propagarParcelas
-                ? propagadorParcelas.parcelasDaMesmaCompra(transacao)
+                ? escopo.soEditaveis(transacao, propagadorParcelas.parcelasDaMesmaCompra(transacao))
                 : List.of(transacao);
 
         List<Regra> regras = regraRepository.findByAtivaTrue();
@@ -95,6 +102,8 @@ public class DivisaoService {
                 destinoPadrao.aplicar(alvo);
             }
         }
+        // Sem a divisão, o dono volta a ser decidido pelas regras e pelo cartão: pode ter saído do escopo
+        escopo.devolverSeSaiuDoEscopo(alvos);
         return resposta(alvos);
     }
 
@@ -136,7 +145,8 @@ public class DivisaoService {
 
         for (Long id : new LinkedHashSet<>(pedido.transacaoIds())) {
             Transacao transacao = transacaoRepository.findById(id).orElse(null);
-            if (transacao == null) {
+            if (transacao == null || !podeMexer(transacao)) {
+                // De outra pessoa, ou de mês publicado (para quem não vê a família): responde como "não existe"
                 avisos.add("Transação " + id + ": não encontrada.");
                 continue;
             }
@@ -144,7 +154,7 @@ public class DivisaoService {
                 avisos.add("Transação " + id + " (" + transacao.getDescricaoExibicao() + "): não é gasto.");
                 continue;
             }
-            for (Transacao parcela : propagadorParcelas.parcelasDaMesmaCompra(transacao)) {
+            for (Transacao parcela : escopo.soEditaveis(transacao, propagadorParcelas.parcelasDaMesmaCompra(transacao))) {
                 parcela.aplicarDivisao(CalculadoraDivisao.calcular(modo, entradas, parcela.getValor()),
                         OrigemPessoa.DIVISAO);
                 if (evento != null) {
@@ -154,6 +164,7 @@ public class DivisaoService {
             }
         }
 
+        escopo.devolverSeSaiuDoEscopo(divididas);
         return new DivisaoLoteResponse(divididas.size(), avisos,
                 divididas.stream().map(TransacaoResponse::de).toList());
     }
@@ -163,8 +174,20 @@ public class DivisaoService {
     }
 
     private Transacao encontrar(Long id) {
-        return transacaoRepository.findById(id)
+        Transacao transacao = transacaoRepository.findById(id)
                 .orElseThrow(() -> RecursoNaoEncontradoException.de("Transação", id));
+        escopo.exigirVisivel(transacao);
+        return transacao;
+    }
+
+    /** Em lote, o que a pessoa não pode mexer vira aviso, e não erro que desfaz o resto. */
+    private boolean podeMexer(Transacao transacao) {
+        try {
+            escopo.exigirEditavel(transacao);
+            return true;
+        } catch (RecursoNaoEncontradoException | RegraNegocioException e) {
+            return false;
+        }
     }
 
     private Pessoa pessoaAtiva(Long id) {

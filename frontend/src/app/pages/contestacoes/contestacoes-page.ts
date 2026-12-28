@@ -14,6 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { ContestacaoService } from '../../servicos/contestacao.service';
 import { rotulo } from '../../shared/competencia';
 import { Contestacao, StatusContestacao } from '../../shared/modelos';
@@ -25,6 +26,7 @@ import { Contestacao, StatusContestacao } from '../../shared/modelos';
   styleUrl: './contestacoes-page.scss',
 })
 export class ContestacoesPage {
+  protected readonly auth = inject(AuthService);
   private readonly contestacaoService = inject(ContestacaoService);
 
   readonly abas: { status: StatusContestacao; texto: string }[] = [

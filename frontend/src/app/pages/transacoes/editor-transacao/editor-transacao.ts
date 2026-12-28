@@ -93,7 +93,8 @@ export class EditorTransacao {
   readonly sugestoes = signal<SugestaoNome[]>([]);
   readonly regraAberta = signal(false);
   /** Criar regra e criar pessoa mexem no cadastro (valem para todo mundo): só com CADASTROS_EDITAR */
-  readonly podeCadastrar = computed(() => this.auth.pode('CADASTROS_EDITAR'));
+  // Criar regra e "+ Nova pessoa" mexem nos cadastros da família toda: exigem CADASTROS_EDITAR e DADOS_FAMILIA_VER
+  readonly podeCadastrar = computed(() => this.auth.pode('CADASTROS_EDITAR') && this.auth.veFamilia());
 
   /** A compra é parcelada? (aí aparece a opção "aplicar em todas as parcelas") */
   readonly parcelada = computed(() => !!this.transacao().parcela);

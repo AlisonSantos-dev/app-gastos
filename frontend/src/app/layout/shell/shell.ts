@@ -14,6 +14,7 @@ interface ItemMenu {
   rotulo: string;
   icone: string;       // um emoji simples, por enquanto
   rota: string;
+  familia?: boolean;   // além da permissão, exige DADOS_FAMILIA_VER (dados que não são de uma pessoa só)
   permissao?: string;  // o item só aparece para quem tem esta permissão (sem ela: todo mundo logado)
 }
 
@@ -24,11 +25,11 @@ const MENU: ItemMenu[] = [
   { rotulo: 'Meus meses', icone: '📅', rota: '/meus-meses', permissao: 'MEUS_MESES_VER' },
   { rotulo: 'Caixa', icone: '📥', rota: '/caixa', permissao: 'CAIXA_VER' },
   { rotulo: 'Cartão de crédito', icone: '💳', rota: '/transacoes', permissao: 'TRANSACOES_VER' },
-  { rotulo: 'Conta corrente', icone: '🏦', rota: '/conta-corrente', permissao: 'CONTA_CORRENTE_VER' },
+  { rotulo: 'Conta corrente', icone: '🏦', rota: '/conta-corrente', permissao: 'CONTA_CORRENTE_VER', familia: true },
   { rotulo: 'Fechamento', icone: '📊', rota: '/fechamento', permissao: 'FECHAMENTO_VER' },
   { rotulo: 'Recebimentos', icone: '💰', rota: '/recebimentos', permissao: 'RECEBIMENTOS_VER' },
   { rotulo: 'Contestações', icone: '🗣️', rota: '/contestacoes', permissao: 'CONTESTACOES_VER' },
-  { rotulo: 'Cadastros', icone: '⚙️', rota: '/cadastros', permissao: 'CADASTROS_VER' },
+  { rotulo: 'Cadastros', icone: '⚙️', rota: '/cadastros', permissao: 'CADASTROS_VER', familia: true },
   { rotulo: 'Acesso', icone: '🔐', rota: '/acesso', permissao: 'ACESSO_ADMINISTRAR' },
 ];
 
@@ -45,7 +46,9 @@ export class Shell {
   readonly menuAberto = signal(false);
 
   // O menu muda conforme as permissões do perfil (e acompanha se elas mudarem)
-  readonly itens = computed(() => MENU.filter((item) => !item.permissao || this.auth.pode(item.permissao)));
+  readonly itens = computed(() => MENU.filter(
+      (item) => (!item.permissao || this.auth.pode(item.permissao)) && (!item.familia || this.auth.veFamilia()),
+    ));
 
   // A primeira letra do nome, para a "bolinha" do usuário
   readonly inicial = computed(() => this.auth.nome().charAt(0).toUpperCase() || '?');

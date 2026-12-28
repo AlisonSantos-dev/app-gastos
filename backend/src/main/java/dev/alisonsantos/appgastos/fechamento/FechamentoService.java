@@ -1,5 +1,6 @@
 package dev.alisonsantos.appgastos.fechamento;
 
+import dev.alisonsantos.appgastos.escopo.EscopoPessoa;
 import dev.alisonsantos.appgastos.comum.RegraNegocioException;
 import dev.alisonsantos.appgastos.conta.Conta;
 import dev.alisonsantos.appgastos.conta.ContaRepository;
@@ -48,9 +49,12 @@ public class FechamentoService {
     private final ContaFixaMesRepository contaFixaMesRepository;
     private final ContaRepository contaRepository;
     private final CalculadoraFechamento calculadora;
+    private final EscopoPessoa escopo;
 
     public FechamentoService(FechamentoRepository repository, ContaFixaMesRepository contaFixaMesRepository,
-                             ContaRepository contaRepository, CalculadoraFechamento calculadora) {
+                             ContaRepository contaRepository, CalculadoraFechamento calculadora,
+                             EscopoPessoa escopo) {
+        this.escopo = escopo;
         this.repository = repository;
         this.contaFixaMesRepository = contaFixaMesRepository;
         this.contaRepository = contaRepository;
@@ -64,14 +68,37 @@ public class FechamentoService {
     /** O mês publicado, se existir; senão, a prévia. */
     @Transactional(readOnly = true)
     public FechamentoResponse consultar(YearMonth competencia) {
-        return repository.findByCompetencia(competencia.atDay(1))
+        FechamentoResponse resposta = repository.findByCompetencia(competencia.atDay(1))
                 .map(this::respostaPublicado)
                 .orElseGet(() -> respostaPrevia(competencia, calcular(competencia)));
+        return soDaPessoa(resposta, escopo.pessoaRestrita());
+    }
+
+    /**
+     * Para quem não vê a família toda: só a linha da própria pessoa. O total geral vira o total dela
+     * e somem o "sem dono", a conferência das faturas e os alertas (são dados da família inteira).
+     */
+    private FechamentoResponse soDaPessoa(FechamentoResponse resposta, Long pessoaId) {
+        if (pessoaId == null) {
+            return resposta;
+        }
+        List<TotalPessoa> minhas = resposta.pessoas().stream()
+                .filter(t -> pessoaId.equals(t.pessoaId()))
+                .toList();
+        BigDecimal total = minhas.stream().map(TotalPessoa::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new FechamentoResponse(resposta.competencia(), resposta.status(), resposta.publicadoEm(),
+                total, minhas, null, List.of(), List.of());
     }
 
     /** O detalhe: as linhas de uma pessoa (ou as sem dono) no mês. */
     @Transactional(readOnly = true)
-    public List<ItemFechamentoResponse> itens(YearMonth competencia, Long pessoaId, boolean semDono) {
+    public List<ItemFechamentoResponse> itens(YearMonth competenciaPedida, Long pessoaIdPedida, boolean semDonoPedido) {
+        // Quem não vê a família toda só recebe as linhas da própria pessoa, não importa o que peça
+        Long restrita = escopo.pessoaRestrita();
+        YearMonth competencia = competenciaPedida;
+        Long pessoaId = restrita != null ? restrita : pessoaIdPedida;
+        boolean semDono = restrita == null && semDonoPedido;
+
         List<LinhaFechamento> linhas = repository.findByCompetencia(competencia.atDay(1))
                 .map(Fechamento::linhas)
                 .orElseGet(() -> calcular(competencia).linhas());
