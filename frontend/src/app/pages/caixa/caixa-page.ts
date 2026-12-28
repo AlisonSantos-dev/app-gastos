@@ -15,6 +15,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { CaixaService } from '../../servicos/caixa.service';
 import { PessoaService } from '../../servicos/pessoa.service';
 import { TransacaoService } from '../../servicos/transacao.service';
@@ -46,7 +47,11 @@ const TAMANHO_PAGINA = 50;
   host: { '(document:keydown.escape)': 'fecharEditor()' },
 })
 export class CaixaPage {
+  private readonly auth = inject(AuthService);
   private readonly caixaService = inject(CaixaService);
+
+  /** Sem CAIXA_EDITAR a caixa é só consulta: some o que confirma, escolhe dono ou edita */
+  readonly podeEditar = computed(() => this.auth.pode('CAIXA_EDITAR'));
   private readonly pessoaService = inject(PessoaService);
   private readonly transacaoService = inject(TransacaoService);
 

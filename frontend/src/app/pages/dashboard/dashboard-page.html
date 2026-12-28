@@ -10,13 +10,13 @@
   <div>
     <h1>Dashboard</h1>
     <p class="suave-texto">
-      Compras do cartão, pelo mês da fatura{{ auth.ehAdmin() ? '' : ' (só os meses já fechados)' }}.
+      Compras do cartão, pelo mês da fatura{{ auth.pode('DADOS_FAMILIA_VER') ? '' : ' (só os meses já fechados)' }}.
     </p>
   </div>
 
   <div class="filtros">
     <app-seletor-mes [(competencia)]="competencia" />
-    @if (auth.ehAdmin()) {
+    @if (auth.pode('DADOS_FAMILIA_VER')) {
       <label class="filtro-pessoa">
         <span>Pessoa</span>
         <select [value]="pessoaId() ?? ''" (change)="escolherPessoa($any($event.target).value)">
@@ -93,7 +93,7 @@
         <h2>Por categoria</h2>
         <p class="legenda-cartao">
           Comparando com {{ mesAnteriorTexto() }}{{ d.faturaAberta ? ' (fatura aberta: os números são até agora)' : '' }}.
-          @if (auth.ehAdmin()) {
+          @if (auth.pode('DADOS_FAMILIA_VER')) {
             Toque numa categoria para ver as compras.
           }
         </p>
@@ -220,7 +220,7 @@
                 <tr>
                   <td>
                     <span class="descricao">{{ c.descricao }}</span>
-                    @if (auth.ehAdmin()) {
+                    @if (auth.pode('DADOS_FAMILIA_VER')) {
                       <small class="suave-texto">{{ c.pessoas }}</small>
                     }
                   </td>

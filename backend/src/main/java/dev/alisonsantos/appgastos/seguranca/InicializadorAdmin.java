@@ -1,8 +1,10 @@
 package dev.alisonsantos.appgastos.seguranca;
 
+import dev.alisonsantos.appgastos.acesso.PerfilAcesso;
+import dev.alisonsantos.appgastos.acesso.PerfilAcessoRepository;
+import dev.alisonsantos.appgastos.acesso.Permissao;
 import dev.alisonsantos.appgastos.pessoa.Pessoa;
 import dev.alisonsantos.appgastos.pessoa.PessoaRepository;
-import dev.alisonsantos.appgastos.usuario.Perfil;
 import dev.alisonsantos.appgastos.usuario.SenhaForte;
 import dev.alisonsantos.appgastos.usuario.Usuario;
 import dev.alisonsantos.appgastos.usuario.UsuarioRepository;
@@ -13,6 +15,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.EnumSet;
 
 /**
  * Cria o PRIMEIRO administrador, para resolver o "ovo e a galinha": para
@@ -32,13 +36,15 @@ public class InicializadorAdmin implements ApplicationRunner {
 
     private final UsuarioRepository usuarioRepository;
     private final PessoaRepository pessoaRepository;
+    private final PerfilAcessoRepository perfilRepository;
     private final PasswordEncoder passwordEncoder;
     private final SegurancaProperties properties;
 
     public InicializadorAdmin(UsuarioRepository usuarioRepository, PessoaRepository pessoaRepository,
-                              PasswordEncoder passwordEncoder, SegurancaProperties properties) {
+                              PerfilAcessoRepository perfilRepository, PasswordEncoder passwordEncoder, SegurancaProperties properties) {
         this.usuarioRepository = usuarioRepository;
         this.pessoaRepository = pessoaRepository;
+        this.perfilRepository = perfilRepository;
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
     }
@@ -62,8 +68,21 @@ public class InicializadorAdmin implements ApplicationRunner {
                 .findFirst()
                 .orElse(null);
 
-        usuarioRepository.save(new Usuario(email, passwordEncoder.encode(senha), Perfil.ADMIN, titular));
+        usuarioRepository.save(new Usuario(email, passwordEncoder.encode(senha), perfilAdministrador(), titular));
         log.info("Primeiro administrador criado: {} (pessoa: {})", Usuario.normalizarEmail(email),
                 titular == null ? "nenhuma" : titular.getNome());
+    }
+
+    /**
+     * O perfil do primeiro administrador: qualquer perfil que administre o acesso
+     * (normalmente o "Administrador" semeado pela migration). Se ninguém o tiver
+     * (foi apagado ou alterado), recria o "Administrador" com todas as permissões.
+     */
+    private PerfilAcesso perfilAdministrador() {
+        return perfilRepository.findAllByOrderByNomeAsc().stream()
+                .filter(p -> p.tem(Permissao.ACESSO_ADMINISTRAR) && p.tem(Permissao.DADOS_FAMILIA_VER))
+                .findFirst()
+                .orElseGet(() -> perfilRepository.save(
+                        new PerfilAcesso("Administrador", EnumSet.allOf(Permissao.class))));
     }
 }

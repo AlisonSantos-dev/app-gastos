@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.contestacao;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,11 +29,13 @@ public class ContestacaoController {
         this.service = service;
     }
 
+    @PreAuthorize(Autorizacao.CONTESTACOES_VER)
     @GetMapping
     public List<ContestacaoResponse> listar(@RequestParam(defaultValue = "ABERTA") StatusContestacao status) {
         return service.listar(status);
     }
 
+    @PreAuthorize(Autorizacao.CONTESTACOES_EDITAR)
     @PostMapping("/{id}/resolver")
     public ContestacaoResponse resolver(@PathVariable Long id, @Valid @RequestBody RespostaContestacaoRequest pedido) {
         return service.resolver(id, pedido.aceita(), pedido.resposta());

@@ -1,6 +1,7 @@
 package dev.alisonsantos.appgastos.integracao;
 
 import dev.alisonsantos.appgastos.TesteDeIntegracao;
+import dev.alisonsantos.appgastos.acesso.PerfilAcessoRepository;
 import dev.alisonsantos.appgastos.contafixa.ContaFixa;
 import dev.alisonsantos.appgastos.contafixa.ContaFixaMes;
 import dev.alisonsantos.appgastos.contafixa.ContaFixaMesRepository;
@@ -14,7 +15,6 @@ import dev.alisonsantos.appgastos.fechamento.OrigemItem;
 import dev.alisonsantos.appgastos.pessoa.Pessoa;
 import dev.alisonsantos.appgastos.pessoa.PessoaRepository;
 import dev.alisonsantos.appgastos.pessoa.TipoPessoa;
-import dev.alisonsantos.appgastos.usuario.Perfil;
 import dev.alisonsantos.appgastos.usuario.Usuario;
 import dev.alisonsantos.appgastos.usuario.UsuarioRepository;
 import org.junit.jupiter.api.BeforeAll;
@@ -67,6 +67,7 @@ class AreaDoMembroIntegracaoTest extends TesteDeIntegracao {
     private int porta;
 
     @Autowired private PessoaRepository pessoaRepository;
+    @Autowired private PerfilAcessoRepository perfilRepository;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private FechamentoRepository fechamentoRepository;
     @Autowired private ContaFixaRepository contaFixaRepository;
@@ -93,9 +94,9 @@ class AreaDoMembroIntegracaoTest extends TesteDeIntegracao {
         marlene = pessoaRepository.save(new Pessoa("Marlene", TipoPessoa.PESSOA));
         Pessoa nelson = pessoaRepository.save(new Pessoa("Nelson", TipoPessoa.PESSOA));
 
-        usuarioRepository.save(new Usuario(GABI_EMAIL, passwordEncoder.encode(GABI_SENHA), Perfil.MEMBRO, gabriella));
+        usuarioRepository.save(new Usuario(GABI_EMAIL, passwordEncoder.encode(GABI_SENHA), perfilMembro(), gabriella));
         idUsuarioNelson = usuarioRepository.save(
-                new Usuario(NELSON_EMAIL, passwordEncoder.encode(NELSON_SENHA), Perfil.MEMBRO, nelson)).getId();
+                new Usuario(NELSON_EMAIL, passwordEncoder.encode(NELSON_SENHA), perfilMembro(), nelson)).getId();
 
         fechamentoRepository.save(new Fechamento(NOVEMBRO, List.of(
                 linha(gabriella, OrigemItem.CARTAO, 1001L, "Compra da Gabriella", "100.00"),
@@ -348,5 +349,10 @@ class AreaDoMembroIntegracaoTest extends TesteDeIntegracao {
         BigDecimal v = new BigDecimal(valor);
         return new LinhaFechamento(pessoa, origem, transacaoId, null, LocalDate.of(2026, 10, 20),
                 descricao, null, v, v, false);
+    }
+
+    /** O perfil "Membro" semeado pela migration V19. */
+    private dev.alisonsantos.appgastos.acesso.PerfilAcesso perfilMembro() {
+        return perfilRepository.findByNomeIgnoreCase("Membro").orElseThrow();
     }
 }

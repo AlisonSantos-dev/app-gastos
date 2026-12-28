@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.pluggy;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,6 +26,7 @@ public class PluggyStatusController {
         this.authClient = authClient;
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping("/status")
     public ResponseEntity<PluggyStatusResponse> status() {
         try {

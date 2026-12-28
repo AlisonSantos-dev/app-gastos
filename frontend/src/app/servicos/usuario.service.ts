@@ -8,6 +8,7 @@
  *   POST   /api/usuarios/{id}/senha      definir uma senha nova
  *   POST   /api/usuarios/{id}/convite    mandar o e-mail para a pessoa criar a senha
  *   PUT    /api/usuarios/{id}/email      trocar o e-mail (o login) de alguém
+ *   PUT    /api/usuarios/{id}/perfil     trocar o perfil de acesso de alguém
  */
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -44,6 +45,11 @@ export class UsuarioService {
 
   convidar(id: number): Observable<ConviteResposta> {
     return this.http.post<ConviteResposta>(`${this.url}/${id}/convite`, null);
+  }
+
+  /** Troca o perfil de acesso do usuário (as permissões valem na hora, sem novo login) */
+  trocarPerfil(id: number, perfilId: number): Observable<Usuario> {
+    return this.http.put<Usuario>(`${this.url}/${id}/perfil`, { perfilId });
   }
 
   alterarEmail(id: number, email: string): Observable<Usuario> {

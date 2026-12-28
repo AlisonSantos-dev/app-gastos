@@ -113,6 +113,7 @@
             class="linha"
             [class.escolhida]="selecionada()?.id === t.id"
             [class.fora]="!t.contaNosGastos"
+            [disabled]="!podeEditar()"
             (click)="abrir(t)"
           >
             <span class="data">{{ t.data | date: 'dd/MM/yy' }}</span>

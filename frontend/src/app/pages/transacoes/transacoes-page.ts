@@ -26,6 +26,7 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { CartaoService } from '../../servicos/cartao.service';
 import { FechamentoService } from '../../servicos/fechamento.service';
 import { PessoaService } from '../../servicos/pessoa.service';
@@ -44,6 +45,7 @@ const TAMANHO_PAGINA = 50;
   styleUrl: './transacoes-page.scss',
 })
 export class TransacoesPage {
+  private readonly auth = inject(AuthService);
   private readonly transacaoService = inject(TransacaoService);
   private readonly pessoaService = inject(PessoaService);
   private readonly fechamentoService = inject(FechamentoService);
@@ -226,7 +228,11 @@ export class TransacoesPage {
 
   // ======================================================= editor
 
+  /** Sem TRANSACOES_EDITAR a lista é só consulta: clicar na linha não abre o editor */
+  readonly podeEditar = computed(() => this.auth.pode('TRANSACOES_EDITAR'));
+
   abrir(t: Transacao): void {
+    if (!this.podeEditar()) return;
     this.selecionada.set(t);
   }
 

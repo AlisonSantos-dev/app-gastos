@@ -1,10 +1,13 @@
 package dev.alisonsantos.appgastos.usuario;
 
+import dev.alisonsantos.appgastos.acesso.PerfilAcesso;
+import dev.alisonsantos.appgastos.acesso.Permissao;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.EnumSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -12,7 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class LinkSenhaTest {
 
     private final Instant agora = Instant.parse("2026-12-14T18:00:00Z");
-    private final Usuario usuario = new Usuario("gabi@teste.com", "hash", Perfil.ADMIN, null);
+    private final Usuario usuario = new Usuario("gabi@teste.com", "hash",
+            new PerfilAcesso("Administrador", EnumSet.allOf(Permissao.class)), null);
 
     @Test
     @DisplayName("Convite vale 3 dias; redefinição vale 1 hora")

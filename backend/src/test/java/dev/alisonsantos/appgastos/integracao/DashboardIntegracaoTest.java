@@ -1,6 +1,7 @@
 package dev.alisonsantos.appgastos.integracao;
 
 import dev.alisonsantos.appgastos.TesteDeIntegracao;
+import dev.alisonsantos.appgastos.acesso.PerfilAcessoRepository;
 import dev.alisonsantos.appgastos.cartao.Cartao;
 import dev.alisonsantos.appgastos.cartao.CartaoRepository;
 import dev.alisonsantos.appgastos.conta.Conta;
@@ -21,7 +22,6 @@ import dev.alisonsantos.appgastos.transacao.StatusTransacao;
 import dev.alisonsantos.appgastos.transacao.TipoMovimento;
 import dev.alisonsantos.appgastos.transacao.Transacao;
 import dev.alisonsantos.appgastos.transacao.TransacaoRepository;
-import dev.alisonsantos.appgastos.usuario.Perfil;
 import dev.alisonsantos.appgastos.usuario.Usuario;
 import dev.alisonsantos.appgastos.usuario.UsuarioRepository;
 import org.junit.jupiter.api.BeforeAll;
@@ -71,6 +71,7 @@ class DashboardIntegracaoTest extends TesteDeIntegracao {
     private int porta;
 
     @Autowired private PessoaRepository pessoaRepository;
+    @Autowired private PerfilAcessoRepository perfilRepository;
     @Autowired private ContaRepository contaRepository;
     @Autowired private CartaoRepository cartaoRepository;
     @Autowired private FaturaRepository faturaRepository;
@@ -90,7 +91,7 @@ class DashboardIntegracaoTest extends TesteDeIntegracao {
     void preparar() throws Exception {
         Pessoa dono = pessoaRepository.save(new Pessoa("Dono Painel", TipoPessoa.PESSOA));
         outra = pessoaRepository.save(new Pessoa("Outra Painel", TipoPessoa.PESSOA));
-        usuarioRepository.save(new Usuario(DONO_EMAIL, passwordEncoder.encode(DONO_SENHA), Perfil.MEMBRO, dono));
+        usuarioRepository.save(new Usuario(DONO_EMAIL, passwordEncoder.encode(DONO_SENHA), perfilMembro(), dono));
 
         Conta conta = contaRepository.save(new Conta("Banco P", "Cartão Painel", TipoConta.CARTAO_CREDITO));
         Cartao cartao = cartaoRepository.save(new Cartao(conta, "5555"));
@@ -253,5 +254,10 @@ class DashboardIntegracaoTest extends TesteDeIntegracao {
     private Resposta enviar(HttpRequest.Builder builder) throws IOException, InterruptedException {
         HttpResponse<String> resposta = http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         return new Resposta(resposta.statusCode(), resposta.body());
+    }
+
+    /** O perfil "Membro" semeado pela migration V19. */
+    private dev.alisonsantos.appgastos.acesso.PerfilAcesso perfilMembro() {
+        return perfilRepository.findByNomeIgnoreCase("Membro").orElseThrow();
     }
 }

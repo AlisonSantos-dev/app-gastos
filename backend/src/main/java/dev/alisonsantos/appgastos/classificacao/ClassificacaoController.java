@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.classificacao;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,6 +22,7 @@ public class ClassificacaoController {
         this.classificacaoService = classificacaoService;
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping("/reclassificar")
     public ResumoClassificacao reclassificar() {
         return classificacaoService.reclassificarTodas();

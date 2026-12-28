@@ -1,10 +1,10 @@
 package dev.alisonsantos.appgastos.usuario;
 
+import dev.alisonsantos.appgastos.acesso.PerfilAcesso;
+import dev.alisonsantos.appgastos.acesso.Permissao;
 import dev.alisonsantos.appgastos.pessoa.Pessoa;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -39,11 +39,12 @@ public class Usuario {
     @Column(name = "senha_hash", nullable = false, length = 100)
     private String senhaHash;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "perfil", nullable = false, length = 20)
-    private Perfil perfil;
+    /** O perfil de acesso: o que este usuário pode fazer (exatamente um). */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "perfil_acesso_id", nullable = false)
+    private PerfilAcesso perfil;
 
-    /** A pessoa que este usuário representa (obrigatória para MEMBRO). */
+    /** A pessoa que este usuário representa (obrigatória para perfil sem DADOS_FAMILIA_VER). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pessoa_id")
     private Pessoa pessoa;
@@ -63,7 +64,7 @@ public class Usuario {
     protected Usuario() {
     }
 
-    public Usuario(String email, String senhaHash, Perfil perfil, Pessoa pessoa) {
+    public Usuario(String email, String senhaHash, PerfilAcesso perfil, Pessoa pessoa) {
         this.email = normalizarEmail(email);
         this.senhaHash = senhaHash;
         this.perfil = perfil;
@@ -100,8 +101,13 @@ public class Usuario {
         this.ultimoAcesso = Instant.now();
     }
 
-    public boolean isAdmin() {
-        return perfil == Perfil.ADMIN;
+    public void trocarPerfil(PerfilAcesso novoPerfil) {
+        this.perfil = novoPerfil;
+    }
+
+    /** O usuário pode ver os dados de todas as pessoas (e não só os da própria pessoa)? */
+    public boolean veFamilia() {
+        return perfil.tem(Permissao.DADOS_FAMILIA_VER);
     }
 
     public Long getId() {
@@ -116,7 +122,7 @@ public class Usuario {
         return senhaHash;
     }
 
-    public Perfil getPerfil() {
+    public PerfilAcesso getPerfil() {
         return perfil;
     }
 

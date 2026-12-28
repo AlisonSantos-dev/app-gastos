@@ -1,11 +1,13 @@
 package dev.alisonsantos.appgastos.seguranca;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import dev.alisonsantos.appgastos.acesso.ConversorDePermissoes;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -15,8 +17,6 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
 import javax.crypto.SecretKey;
@@ -34,8 +34,9 @@ import java.nio.charset.StandardCharsets;
  *   POST /api/auth/login    qualquer um (é o login)
  *   /actuator/health        qualquer um (o "estou vivo" do servidor)
  *   /api/auth/**            qualquer usuário logado (ver a si mesmo, trocar a senha)
- *   /api/eu/**              qualquer usuário logado: a área do membro, só com o que é dele
- *   /api/**                 só ADMIN
+ *   /api/**                 usuário logado; e cada endpoint declara a PERMISSÃO que exige com
+ *                           @PreAuthorize (ver Autorizacao). As permissões vêm do banco, a cada
+ *                           requisição (ver ProvedorPermissoes), e não do token.
  *   o resto                 ninguém
  *
  * CORS: o navegador só deixa o frontend (http://localhost:4200) chamar a
@@ -43,6 +44,7 @@ import java.nio.charset.StandardCharsets;
  * As origens aceitas ficam no CorsConfig.
  */
 @Configuration
+@EnableMethodSecurity
 @EnableConfigurationProperties(SegurancaProperties.class)
 public class SegurancaConfig {
 
@@ -50,7 +52,8 @@ public class SegurancaConfig {
     private static final int TAMANHO_MINIMO_SEGREDO = 32;
 
     @Bean
-    public SecurityFilterChain filtroDeSeguranca(HttpSecurity http, RespostasDeSeguranca respostas) throws Exception {
+    public SecurityFilterChain filtroDeSeguranca(HttpSecurity http, RespostasDeSeguranca respostas,
+                                                 ConversorDePermissoes conversorDePermissoes) throws Exception {
         http
                 // CSRF protege sessões com cookie. Com token no cabeçalho, ele não se aplica.
                 .csrf(csrf -> csrf.disable())
@@ -66,13 +69,12 @@ public class SegurancaConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // A página de erro interna do Spring (senão um 404 viraria 401)
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers("/api/auth/**").authenticated()
-                        // A área do membro: qualquer usuário logado, vendo só o que é dele
-                        .requestMatchers("/api/eu/**").authenticated()
-                        .requestMatchers("/api/**").hasRole("ADMIN")
+                        // Daqui para baixo: precisa estar logado. O que cada um pode fazer é conferido
+                        // em cada endpoint (@PreAuthorize); o teste de arquitetura garante que nenhum fica sem.
+                        .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(servidor -> servidor
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorDePermissoes()))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorDePermissoes))
                         .authenticationEntryPoint(respostas)
                         .accessDeniedHandler(respostas))
                 .exceptionHandling(erros -> erros
@@ -101,20 +103,6 @@ public class SegurancaConfig {
     @Bean
     public JwtDecoder jwtDecoder(SegurancaProperties properties) {
         return NimbusJwtDecoder.withSecretKey(chave(properties)).macAlgorithm(MacAlgorithm.HS256).build();
-    }
-
-    /**
-     * Transforma a claim "perfil" do token na permissão do Spring:
-     * "ADMIN" vira ROLE_ADMIN, que é o que o hasRole("ADMIN") confere.
-     */
-    private JwtAuthenticationConverter conversorDePermissoes() {
-        JwtGrantedAuthoritiesConverter permissoes = new JwtGrantedAuthoritiesConverter();
-        permissoes.setAuthoritiesClaimName("perfil");
-        permissoes.setAuthorityPrefix("ROLE_");
-
-        JwtAuthenticationConverter conversor = new JwtAuthenticationConverter();
-        conversor.setJwtGrantedAuthoritiesConverter(permissoes);
-        return conversor;
     }
 
     private SecretKey chave(SegurancaProperties properties) {

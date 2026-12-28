@@ -23,6 +23,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { AuthService } from '../../../core/auth/auth.service';
 import { DivisaoSalvaService } from '../../../servicos/divisao-salva.service';
 import { PessoaService } from '../../../servicos/pessoa.service';
 import { RegraService } from '../../../servicos/regra.service';
@@ -65,6 +66,7 @@ function semNumeroDaParcela(descricao: string): string {
   styleUrl: './editor-transacao.scss',
 })
 export class EditorTransacao {
+  private readonly auth = inject(AuthService);
   private readonly transacaoService = inject(TransacaoService);
   private readonly regraService = inject(RegraService);
   private readonly divisaoSalvaService = inject(DivisaoSalvaService);
@@ -90,6 +92,8 @@ export class EditorTransacao {
   readonly criandoPessoa = signal(false);
   readonly sugestoes = signal<SugestaoNome[]>([]);
   readonly regraAberta = signal(false);
+  /** Criar regra e criar pessoa mexem no cadastro (valem para todo mundo): só com CADASTROS_EDITAR */
+  readonly podeCadastrar = computed(() => this.auth.pode('CADASTROS_EDITAR'));
 
   /** A compra é parcelada? (aí aparece a opção "aplicar em todas as parcelas") */
   readonly parcelada = computed(() => !!this.transacao().parcela);

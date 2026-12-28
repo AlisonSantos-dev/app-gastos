@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.fatura;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,6 +25,7 @@ public class FaturaController {
         this.consultaService = consultaService;
     }
 
+    @PreAuthorize(Autorizacao.TRANSACOES_VER)
     @GetMapping
     public List<FaturaResponse> listar(@RequestParam Long contaId) {
         return consultaService.listar(contaId);

@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.pluggy;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyAccount;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyBill;
 import dev.alisonsantos.appgastos.pluggy.dto.PluggyTransaction;
@@ -49,6 +51,7 @@ public class PluggyConsultaController {
     // Contas de todos os bancos configurados no .env
     // ------------------------------------------------------------------
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping("/contas")
     public ResponseEntity<?> contas() {
         if (properties.itemIds().isEmpty()) {
@@ -75,6 +78,7 @@ public class PluggyConsultaController {
     // Resumo das transações de uma conta
     // ------------------------------------------------------------------
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping("/transacoes")
     public ResumoTransacoes transacoes(
             @RequestParam String accountId,
@@ -102,6 +106,7 @@ public class PluggyConsultaController {
     // Faturas de uma conta de cartão
     // ------------------------------------------------------------------
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping("/faturas")
     public List<FaturaResumo> faturas(@RequestParam String accountId) {
         return apiClient.listarFaturas(accountId).stream()

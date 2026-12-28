@@ -16,7 +16,10 @@ export interface LoginRequest {
 export interface Usuario {
   id: number;
   email: string;
-  perfil: 'ADMIN' | 'MEMBRO'; // só pode ser um desses dois textos
+  perfil: 'ADMIN' | 'MEMBRO'; // legado (derivado): NÃO use para decidir acesso, use "permissoes"
+  perfilId: number;           // o perfil de acesso do usuário (um só)
+  perfilNome: string;         // ex.: "Administrador", "Membro"
+  permissoes: string[];       // o que ele pode fazer, ex.: ["CAIXA_VER", "CAIXA_EDITAR"]
   pessoaId: number | null;
   pessoa: string | null;      // o nome da pessoa ligada ao login (ex.: "Alison")
   ativo: boolean;

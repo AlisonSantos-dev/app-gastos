@@ -1,0 +1,22 @@
+/* A grade de permissões: uma linha por tela, com as caixinhas Ver e Editar */
+.permissoes {
+  margin: 12px 0;
+
+  .marca {
+    width: 80px;
+    text-align: center;
+  }
+}
+
+/* As permissões avulsas, uma por linha, com a explicação embaixo */
+.especial {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+
+  span {
+    display: flex;
+    flex-direction: column;
+  }
+}

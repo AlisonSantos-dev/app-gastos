@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.recebimento;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import dev.alisonsantos.appgastos.comum.Competencia;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -33,21 +35,25 @@ public class RecebimentoController {
         this.service = service;
     }
 
+    @PreAuthorize(Autorizacao.RECEBIMENTOS_VER)
     @GetMapping("/competencias/{competencia}")
     public PainelRecebimentosResponse painel(@PathVariable String competencia) {
         return service.painel(Competencia.ler(competencia));
     }
 
+    @PreAuthorize(Autorizacao.RECEBIMENTOS_VER)
     @GetMapping("/sugestoes")
     public List<SugestaoRecebimentoResponse> sugestoes(@RequestParam(defaultValue = "60") int dias) {
         return service.sugestoes(dias);
     }
 
+    @PreAuthorize(Autorizacao.RECEBIMENTOS_EDITAR)
     @PostMapping
     public ResponseEntity<RecebimentoResponse> registrar(@Valid @RequestBody RecebimentoRequest pedido) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.registrar(pedido));
     }
 
+    @PreAuthorize(Autorizacao.RECEBIMENTOS_EDITAR)
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> remover(@PathVariable Long id) {
         service.remover(id);

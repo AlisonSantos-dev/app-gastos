@@ -1,6 +1,7 @@
 package dev.alisonsantos.appgastos.integracao;
 
 import dev.alisonsantos.appgastos.TesteDeIntegracao;
+import dev.alisonsantos.appgastos.acesso.PerfilAcessoRepository;
 import dev.alisonsantos.appgastos.conta.Conta;
 import dev.alisonsantos.appgastos.conta.ContaRepository;
 import dev.alisonsantos.appgastos.conta.TipoConta;
@@ -47,6 +48,7 @@ class AjustesIntegracaoTest extends TesteDeIntegracao {
     private int porta;
 
     @Autowired private PessoaRepository pessoaRepository;
+    @Autowired private PerfilAcessoRepository perfilRepository;
     @Autowired private ContaRepository contaRepository;
     @Autowired private TransacaoRepository transacaoRepository;
 
@@ -107,7 +109,8 @@ class AjustesIntegracaoTest extends TesteDeIntegracao {
     @DisplayName("Trocar o e-mail de um login: e-mail repetido é recusado; o novo passa a valer no login")
     void trocarEmail() throws Exception {
         Resposta criado = post("/api/usuarios", tokenAdmin, """
-                {"email": "errado@teste.com", "senha": "SenhaTroca123", "perfil": "ADMIN"}""");
+                {"email": "errado@teste.com", "senha": "SenhaTroca123", "perfilId": %d}""".formatted(
+                perfilRepository.findByNomeIgnoreCase("Administrador").orElseThrow().getId()));
         assertThat(criado.status()).isEqualTo(201);
         String id = extrair(criado.corpo(), "\"id\"\\s*:\\s*(\\d+)");
 

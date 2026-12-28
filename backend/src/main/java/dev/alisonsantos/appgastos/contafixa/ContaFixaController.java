@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.contafixa;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -35,16 +37,19 @@ public class ContaFixaController {
         this.service = service;
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping
     public List<ContaFixaResponse> listar(@RequestParam(defaultValue = "false") boolean incluirInativas) {
         return service.listar(incluirInativas);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping("/{id}")
     public ContaFixaResponse buscar(@PathVariable Long id) {
         return service.buscar(id);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping
     public ResponseEntity<ContaFixaResponse> criar(@Valid @RequestBody ContaFixaRequest pedido) {
         ContaFixaResponse criada = service.criar(pedido);
@@ -55,11 +60,13 @@ public class ContaFixaController {
         return ResponseEntity.created(local).body(criada);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PutMapping("/{id}")
     public ContaFixaResponse atualizar(@PathVariable Long id, @Valid @RequestBody ContaFixaRequest pedido) {
         return service.atualizar(id, pedido);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> desativar(@PathVariable Long id) {
         service.desativar(id);

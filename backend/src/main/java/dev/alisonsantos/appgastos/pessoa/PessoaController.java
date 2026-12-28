@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.pessoa;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -39,11 +41,13 @@ public class PessoaController {
         this.pessoaService = pessoaService;
     }
 
+    @PreAuthorize(Autorizacao.LER_PESSOAS)
     @GetMapping
     public List<PessoaResponse> listar(@RequestParam(defaultValue = "false") boolean incluirInativas) {
         return pessoaService.listar(incluirInativas);
     }
 
+    @PreAuthorize(Autorizacao.LER_PESSOAS)
     @GetMapping("/{id}")
     public PessoaResponse buscar(@PathVariable Long id) {
         return pessoaService.buscar(id);
@@ -53,6 +57,7 @@ public class PessoaController {
      * 201 Created, com o header "Location" apontando para a pessoa criada
      * (ex.: /api/pessoas/5). É o padrão REST para criação.
      */
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping
     public ResponseEntity<PessoaResponse> criar(@Valid @RequestBody PessoaRequest pedido) {
         PessoaResponse criada = pessoaService.criar(pedido);
@@ -63,11 +68,13 @@ public class PessoaController {
         return ResponseEntity.created(local).body(criada);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PutMapping("/{id}")
     public PessoaResponse atualizar(@PathVariable Long id, @Valid @RequestBody PessoaRequest pedido) {
         return pessoaService.atualizar(id, pedido);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> desativar(@PathVariable Long id) {
         pessoaService.desativar(id);

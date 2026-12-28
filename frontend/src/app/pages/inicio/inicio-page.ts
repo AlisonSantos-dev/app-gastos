@@ -1,19 +1,16 @@
 /*
  * TELA INICIAL: o painel do mês.
  *
- * Para o ADMIN, mostra:
- *   - o botão "Sincronizar agora" (busca as compras novas na Pluggy),
- *   - quando foi a última sincronização (o app também sincroniza sozinho)
- *     e os avisos dos bancos (ex.: "reconecte o Santander"),
- *   - quantas compras estão esperando na caixa (com atalho para lá),
- *   - quanto cada pessoa deve no mês escolhido,
- *   - se as faturas batem com o banco,
- *   - os alertas do fechamento.
- *
- * Para o ADMIN, também avisa quando há contestações abertas.
- *
- * Para o MEMBRO, mostra o último mês fechado dele (quanto falta pagar)
- * e o atalho para "Meus meses".
+ * Cada bloco aparece conforme as PERMISSÕES do perfil (e só chama a API quando o
+ * usuário pode: sem a permissão, o backend responderia 403):
+ *   - Cadastros (ver/editar): o botão "Sincronizar agora" (busca as compras novas na
+ *     Pluggy) e quando foi a última sincronização, com os avisos dos bancos;
+ *   - Caixa (ver): quantas compras esperam revisão, com atalho para lá;
+ *   - Contestações (ver): quando há contestações abertas;
+ *   - Fechamento (ver): quanto cada pessoa deve no mês escolhido, se as faturas
+ *     batem com o banco e os alertas do fechamento;
+ *   - Meus meses (ver): o último mês fechado da pessoa (quanto falta pagar) e o
+ *     atalho para "Meus meses".
  */
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
@@ -45,6 +42,18 @@ export class InicioPage {
   private readonly sincronizacaoService = inject(SincronizacaoService);
   private readonly contestacaoService = inject(ContestacaoService);
   private readonly areaMembro = inject(AreaMembroService);
+
+  // ---------- o que este perfil pode ver (decide quais blocos e quais chamadas) ----------
+  readonly verFechamento = computed(() => this.auth.pode('FECHAMENTO_VER'));
+  readonly verCaixa = computed(() => this.auth.pode('CAIXA_VER'));
+  readonly verContestacoes = computed(() => this.auth.pode('CONTESTACOES_VER'));
+  readonly verSync = computed(() => this.auth.pode('CADASTROS_VER'));
+  readonly sincronizarPermitido = computed(() => this.auth.pode('CADASTROS_EDITAR'));
+  readonly verMeusMeses = computed(() => this.auth.pode('MEUS_MESES_VER'));
+  /** O painel de gestão aparece se houver pelo menos um bloco dele para mostrar */
+  readonly verPainel = computed(
+    () => this.verFechamento() || this.verCaixa() || this.verContestacoes() || this.verSync(),
+  );
 
   // ---------- estado da tela ----------
   readonly competencia = signal(competenciaAtual());
@@ -100,20 +109,23 @@ export class InicioPage {
   });
 
   constructor() {
-    // O painel só existe para o ADMIN: membro não chama essas APIs (daria 403).
+    // Cada chamada só acontece se o perfil pode (sem permissão o backend responde 403).
     // Quando o mês muda no seletor, o effect carrega de novo.
     effect(() => {
       this.competencia();
-      if (this.auth.ehAdmin()) {
+      if (this.verFechamento() || this.verCaixa()) {
         untracked(() => this.carregar());
       }
     });
 
-    if (this.auth.ehAdmin()) {
+    if (this.verContestacoes()) {
       this.contestacaoService.listar('ABERTA').subscribe({ next: (l) => this.contestacoesAbertas.set(l.length) });
+    }
+    if (this.verSync()) {
       this.carregarUltimaSync();
-    } else {
-      // Membro: o primeiro da lista é o mês mais recente
+    }
+    if (this.verMeusMeses()) {
+      // O primeiro da lista é o mês mais recente
       this.areaMembro.meses().subscribe({
         next: (lista) => {
           this.ultimoMes.set(lista[0] ?? null);
@@ -123,27 +135,31 @@ export class InicioPage {
     }
   }
 
-  /** Busca o resumo do mês e o resumo da caixa */
+  /** Busca o resumo do mês e o resumo da caixa (cada um só se o perfil pode ver) */
   carregar(): void {
-    this.carregando.set(true);
-    this.erro.set(null);
+    if (this.verFechamento()) {
+      this.carregando.set(true);
+      this.erro.set(null);
 
-    this.fechamentoService.consultar(this.competencia()).subscribe({
-      next: (resposta) => {
-        this.fechamento.set(resposta);
-        this.carregando.set(false);
-      },
-      error: () => {
-        this.fechamento.set(null);
-        this.carregando.set(false);
-        this.erro.set('Não consegui carregar o resumo deste mês.');
-      },
-    });
+      this.fechamentoService.consultar(this.competencia()).subscribe({
+        next: (resposta) => {
+          this.fechamento.set(resposta);
+          this.carregando.set(false);
+        },
+        error: () => {
+          this.fechamento.set(null);
+          this.carregando.set(false);
+          this.erro.set('Não consegui carregar o resumo deste mês.');
+        },
+      });
+    }
 
-    this.caixaService.resumo().subscribe({
-      next: (resposta) => this.caixa.set(resposta),
-      error: () => this.caixa.set(null),
-    });
+    if (this.verCaixa()) {
+      this.caixaService.resumo().subscribe({
+        next: (resposta) => this.caixa.set(resposta),
+        error: () => this.caixa.set(null),
+      });
+    }
   }
 
   /** A última sincronização (manual ou automática) e os avisos dos bancos */

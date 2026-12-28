@@ -1,6 +1,7 @@
 package dev.alisonsantos.appgastos.integracao;
 
 import dev.alisonsantos.appgastos.TesteDeIntegracao;
+import dev.alisonsantos.appgastos.acesso.PerfilAcessoRepository;
 import dev.alisonsantos.appgastos.pessoa.Pessoa;
 import dev.alisonsantos.appgastos.pessoa.PessoaRepository;
 import dev.alisonsantos.appgastos.pessoa.TipoPessoa;
@@ -39,6 +40,7 @@ class AcessoPorEmailIntegracaoTest extends TesteDeIntegracao {
     private int porta;
 
     @Autowired private PessoaRepository pessoaRepository;
+    @Autowired private PerfilAcessoRepository perfilRepository;
 
     private final HttpClient http = HttpClient.newHttpClient();
     private String tokenAdmin;
@@ -51,7 +53,8 @@ class AcessoPorEmailIntegracaoTest extends TesteDeIntegracao {
 
         // Login criado SEM senha: só o convite libera
         Resposta criado = post("/api/usuarios", tokenAdmin, """
-                {"email": "%s", "perfil": "MEMBRO", "pessoaId": %d}""".formatted(EMAIL, marlene.getId()));
+                {"email": "%s", "perfilId": %d, "pessoaId": %d}""".formatted(EMAIL,
+                perfilRepository.findByNomeIgnoreCase("Membro").orElseThrow().getId(), marlene.getId()));
         assertThat(criado.status()).isEqualTo(201);
         idUsuario = extrair(criado.corpo(), "\"id\"\\s*:\\s*(\\d+)");
     }

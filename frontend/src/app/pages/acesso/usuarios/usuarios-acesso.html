@@ -1,5 +1,12 @@
 <div class="barra-cadastro">
-  <button type="button" class="botao primario" (click)="abrirCriacao()">+ Novo login</button>
+  <button type="button" class="botao primario" (click)="abrirCriacao()">+ Novo</button>
+  <input
+    class="busca"
+    type="search"
+    placeholder="Buscar por nome, e-mail ou perfil..."
+    [value]="busca()"
+    (input)="busca.set($any($event.target).value)"
+  />
 </div>
 
 @if (mensagem()) {
@@ -46,26 +53,55 @@
         </small>
       </div>
       <div class="campo">
-        <label for="perfil">Perfil</label>
-        <select id="perfil" name="perfil" [(ngModel)]="form.perfil">
-          <option value="MEMBRO">Membro (vê só o dele)</option>
-          <option value="ADMIN">Administrador (vê tudo)</option>
+        <label for="perfil">Perfil de acesso</label>
+        <select id="perfil" name="perfil" [(ngModel)]="form.perfilId" (ngModelChange)="aoEscolherPerfil($event)">
+          <option [ngValue]="null">Escolher…</option>
+          @for (p of perfis(); track p.id) {
+            <option [ngValue]="p.id">{{ p.nome }}</option>
+          }
         </select>
       </div>
       <div class="campo">
-        <label for="pessoa">Pessoa</label>
+        <label for="pessoa">Pessoa{{ exigePessoa(form.perfilId) ? ' (obrigatória neste perfil)' : '' }}</label>
         <select id="pessoa" name="pessoa" [(ngModel)]="form.pessoaId">
           <option [ngValue]="null">—</option>
           @for (p of pessoas(); track p.id) {
             <option [ngValue]="p.id">{{ p.nome }}</option>
           }
         </select>
+        @if (exigePessoa(form.perfilId)) {
+          <small class="suave-texto">Este perfil não vê os dados de toda a família: só os da pessoa escolhida.</small>
+        }
       </div>
     </div>
     <div class="botoes">
       <button type="submit" class="botao primario" [disabled]="salvando()">
         {{ form.senha ? 'Criar login' : 'Criar e enviar convite' }}
       </button>
+      <button type="button" class="botao discreto" (click)="fechar()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<!-- ===================== editar = trocar o perfil ===================== -->
+@if (editandoPerfilDe(); as u) {
+  <form class="formulario-cadastro" (ngSubmit)="salvarPerfil()" autocomplete="off">
+    <h2>Perfil de {{ u.pessoa ?? u.email }}</h2>
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="trocaPerfil">Perfil de acesso</label>
+        <select id="trocaPerfil" name="trocaPerfil" [(ngModel)]="perfilEscolhido">
+          @for (p of perfis(); track p.id) {
+            <option [ngValue]="p.id">{{ p.nome }}</option>
+          }
+        </select>
+        <small class="suave-texto">
+          Cada usuário tem um perfil só. A mudança vale na próxima ação da pessoa, sem precisar entrar de novo.
+        </small>
+      </div>
+    </div>
+    <div class="botoes">
+      <button type="submit" class="botao primario" [disabled]="salvando()">Salvar perfil</button>
       <button type="button" class="botao discreto" (click)="fechar()">Cancelar</button>
     </div>
   </form>
@@ -111,23 +147,23 @@
   <table class="tabela">
     <thead>
       <tr>
+        <th>Nome</th>
         <th>E-mail</th>
         <th>Perfil</th>
-        <th>Pessoa</th>
         <th>Último acesso</th>
         <th></th>
       </tr>
     </thead>
     <tbody>
-      @for (u of usuarios(); track u.id) {
+      @for (u of usuariosFiltrados(); track u.id) {
         <tr [class.inativa]="!u.ativo">
           <td>
-            <strong>{{ u.email }}</strong>
+            <strong>{{ u.pessoa ?? u.email }}</strong>
             @if (u.id === meuId()) { <span class="etiqueta">você</span> }
             @if (!u.ativo) { <span class="etiqueta">desativado</span> }
           </td>
-          <td>{{ u.perfil === 'ADMIN' ? 'Administrador' : 'Membro' }}</td>
-          <td>{{ u.pessoa ?? '—' }}</td>
+          <td>{{ u.email }}</td>
+          <td><span class="etiqueta chip-perfil">{{ u.perfilNome }}</span></td>
           <td>{{ u.ultimoAcesso ? (u.ultimoAcesso | date: 'dd/MM/yyyy HH:mm') : 'nunca entrou' }}</td>
           <td class="acoes">
             @if (u.ativo) {
@@ -137,6 +173,7 @@
                 {{ enviandoConvite() === u.id ? 'Enviando...' : '✉️ Convite' }}
               </button>
             }
+            <button type="button" class="botao discreto pequeno" (click)="abrirPerfil(u)">Editar</button>
             <button type="button" class="botao discreto pequeno" (click)="abrirEmail(u)">E-mail</button>
             <button type="button" class="botao discreto pequeno" (click)="abrirSenha(u)">Nova senha</button>
             @if (u.id !== meuId()) {
