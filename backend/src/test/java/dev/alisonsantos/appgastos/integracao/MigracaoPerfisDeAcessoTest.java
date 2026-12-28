@@ -18,7 +18,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A migration V19 (perfis de acesso) mantém o comportamento atual: depois dela,
+ * A migration V19 (perfis de acesso) e a V20 (remove a coluna antiga) mantêm o comportamento atual: depois dela,
  * cada usuário antigo cai no perfil equivalente e nada muda para ninguém.
  *
  * Este teste usa um Postgres PRÓPRIO (não o compartilhado dos outros testes), porque
@@ -70,7 +70,13 @@ class MigracaoPerfisDeAcessoTest {
                 sem.next();
                 assertThat(sem.getInt(1)).isZero();
 
-                // A coluna antiga deixou de ser obrigatória: usuário novo não precisa dela
+                // A V20 tirou a coluna antiga (usuario.perfil): só o perfil de acesso identifica o perfil
+                ResultSet antiga = s.executeQuery("SELECT count(*) FROM information_schema.columns "
+                        + "WHERE table_name = 'usuario' AND column_name = 'perfil'");
+                antiga.next();
+                assertThat(antiga.getInt(1)).isZero();
+
+                // Usuário novo só precisa do perfil de acesso
                 s.execute("INSERT INTO usuario (email, senha_hash, perfil_acesso_id) VALUES "
                         + "('depois@teste.com', 'hash', (SELECT id FROM perfil_acesso WHERE nome = 'Administrador'))");
             }
