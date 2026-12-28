@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.caixa;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import dev.alisonsantos.appgastos.comum.PaginaResponse;
 import dev.alisonsantos.appgastos.edicao.EdicaoTransacaoResponse;
 import jakarta.validation.Valid;
@@ -35,6 +37,7 @@ public class CaixaController {
         this.caixaService = caixaService;
     }
 
+    @PreAuthorize(Autorizacao.CAIXA_VER)
     @GetMapping
     public PaginaResponse<ItemCaixaResponse> listar(
             @RequestParam(required = false) MotivoPendencia motivo,
@@ -43,31 +46,37 @@ public class CaixaController {
         return caixaService.listar(motivo, pagina, tamanho);
     }
 
+    @PreAuthorize(Autorizacao.CAIXA_VER)
     @GetMapping("/resumo")
     public ResumoCaixaResponse resumo() {
         return caixaService.resumo();
     }
 
+    @PreAuthorize(Autorizacao.CAIXA_EDITAR)
     @PostMapping("/{id}/dono")
     public ResultadoConfirmacao definirDono(@PathVariable Long id, @Valid @RequestBody DonoRequest pedido) {
         return caixaService.definirDono(id, pedido.pessoaId());
     }
 
+    @PreAuthorize(Autorizacao.CAIXA_EDITAR)
     @PostMapping("/{id}/confirmar")
     public ResultadoConfirmacao confirmarUma(@PathVariable Long id) {
         return caixaService.confirmar(List.of(id));
     }
 
+    @PreAuthorize(Autorizacao.EDITAR_TRANSACOES)
     @PostMapping("/{id}/voltar")
     public EdicaoTransacaoResponse voltar(@PathVariable Long id) {
         return caixaService.voltarParaCaixa(id);
     }
 
+    @PreAuthorize(Autorizacao.CAIXA_EDITAR)
     @PostMapping("/confirmar")
     public ResultadoConfirmacao confirmarVarias(@Valid @RequestBody ConfirmarRequest pedido) {
         return caixaService.confirmar(pedido.ids());
     }
 
+    @PreAuthorize(Autorizacao.CAIXA_EDITAR)
     @PostMapping("/confirmar-ate")
     public ResultadoConfirmacao confirmarAte(@Valid @RequestBody ConfirmarAteRequest pedido) {
         return caixaService.confirmarAte(pedido.data());

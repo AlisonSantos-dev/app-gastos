@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.divisao;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,6 +24,7 @@ public class DivisaoLoteController {
         this.divisaoService = divisaoService;
     }
 
+    @PreAuthorize(Autorizacao.EDITAR_TRANSACOES)
     @PostMapping("/lote")
     public DivisaoLoteResponse dividirLote(@Valid @RequestBody DivisaoLoteRequest pedido) {
         return divisaoService.dividirLote(pedido);

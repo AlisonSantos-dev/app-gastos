@@ -522,8 +522,47 @@ export interface PedidoDivisaoSalva {
 export interface PedidoUsuario {
   email: string;
   senha: string;                 // vazia = cria sem senha e manda o convite por e-mail
-  perfil: 'ADMIN' | 'MEMBRO';
+  perfilId: number | null;       // o perfil de acesso (um só por usuário)
   pessoaId: number | null;
+}
+
+// ---------------------------------------------------------------- Perfis de acesso (PR 1)
+
+/** Uma permissão do catálogo (PermissaoResponse): ex.: CAIXA_VER */
+export interface PermissaoCatalogo {
+  codigo: string;
+  acao: 'VER' | 'EDITAR' | 'ESPECIAL';
+  rotulo: string;
+  descricao: string;
+}
+
+/** Um grupo do catálogo: uma tela (ex.: Caixa) e as permissões dela */
+export interface GrupoPermissoes {
+  chave: string;
+  rotulo: string;
+  permissoes: PermissaoCatalogo[];
+}
+
+/** Uma linha da tabela de perfis (GET /api/perfis) */
+export interface PerfilResumo {
+  id: number;
+  nome: string;
+  qtdPermissoes: number;
+  qtdUsuarios: number;
+}
+
+/** Um perfil com a lista de permissões (GET /api/perfis/{id}) */
+export interface Perfil {
+  id: number;
+  nome: string;
+  permissoes: string[];
+  qtdUsuarios: number;
+}
+
+/** POST e PUT /api/perfis */
+export interface PedidoPerfil {
+  nome: string;
+  permissoes: string[];
 }
 
 // ---------------------------------------------------------------- Etapa 27 (parte B): área do membro e contestações

@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.divisao;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,11 +30,13 @@ public class DivisaoController {
         this.divisaoService = divisaoService;
     }
 
+    @PreAuthorize(Autorizacao.EDITAR_TRANSACOES)
     @PutMapping
     public DivisaoResponse dividir(@PathVariable Long id, @Valid @RequestBody DivisaoRequest pedido) {
         return divisaoService.dividir(id, pedido);
     }
 
+    @PreAuthorize(Autorizacao.EDITAR_TRANSACOES)
     @DeleteMapping
     public DivisaoResponse desfazer(@PathVariable Long id,
                                     @RequestParam(defaultValue = "true") boolean propagarParcelas) {

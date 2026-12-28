@@ -2,7 +2,14 @@
  * O QUE O APP "LIGA" quando começa.
  * É o equivalente às suas classes @Configuration do Spring.
  */
-import { ApplicationConfig, LOCALE_ID, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  LOCALE_ID,
+  inject,
+  isDevMode,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -11,6 +18,7 @@ import { provideServiceWorker } from '@angular/service-worker';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { AuthService } from './core/auth/auth.service';
 
 // Ensina o Angular a formatar datas e valores no padrão brasileiro (R$ 1.234,56)
 registerLocaleData(localePt);
@@ -26,6 +34,10 @@ export const appConfig: ApplicationConfig = {
     // O cliente HTTP (para chamar a API).
     // O interceptor coloca o token em toda chamada, como a aba Authorization do Postman.
     provideHttpClient(withInterceptors([authInterceptor])),
+
+    // Antes da primeira rota, confere com o backend o que o usuário pode (as permissões vêm do
+    // banco): assim os porteiros de rota decidem com a lista certa, mesmo numa sessão antiga.
+    provideAppInitializer(() => inject(AuthService).carregarPermissoes()),
 
     // Idioma padrão do app: português do Brasil
     { provide: LOCALE_ID, useValue: 'pt-BR' },

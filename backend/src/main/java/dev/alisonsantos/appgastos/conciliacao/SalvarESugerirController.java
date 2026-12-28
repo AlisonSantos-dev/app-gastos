@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.conciliacao;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,11 +28,13 @@ public class SalvarESugerirController {
         this.sugestaoService = sugestaoService;
     }
 
+    @PreAuthorize(Autorizacao.EDITAR_TRANSACOES)
     @PostMapping("/salvar")
     public SalvarTransacaoResponse salvar(@PathVariable Long id, @Valid @RequestBody SalvarTransacaoRequest pedido) {
         return salvarService.salvar(id, pedido);
     }
 
+    @PreAuthorize(Autorizacao.EDITAR_TRANSACOES)
     @GetMapping("/sugestoes")
     public List<SugestaoNomeResponse> sugestoes(@PathVariable Long id) {
         return sugestaoService.sugerir(id);

@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.contafixa;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -26,16 +28,19 @@ public class ContaFixaMesController {
         this.service = service;
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping("/competencias/{competencia}")
     public ResumoMesResponse listar(@PathVariable String competencia) {
         return service.listar(Competencias.ler(competencia));
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping("/competencias/{competencia}/gerar")
     public ResumoMesResponse gerar(@PathVariable String competencia) {
         return service.gerar(Competencias.ler(competencia));
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PatchMapping("/lancamentos/{id}")
     public ContaFixaMesResponse atualizar(@PathVariable Long id, @Valid @RequestBody LancamentoContaRequest pedido) {
         return service.atualizar(id, pedido);

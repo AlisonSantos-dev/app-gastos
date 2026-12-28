@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.fechamento;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import dev.alisonsantos.appgastos.comum.Competencia;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,11 +33,13 @@ public class FechamentoController {
         this.service = service;
     }
 
+    @PreAuthorize(Autorizacao.LER_FECHAMENTOS)
     @GetMapping("/{competencia}")
     public FechamentoResponse consultar(@PathVariable String competencia) {
         return service.consultar(Competencia.ler(competencia));
     }
 
+    @PreAuthorize(Autorizacao.LER_FECHAMENTOS)
     @GetMapping("/{competencia}/itens")
     public List<ItemFechamentoResponse> itens(@PathVariable String competencia,
                                               @RequestParam(required = false) Long pessoaId,
@@ -43,12 +47,14 @@ public class FechamentoController {
         return service.itens(Competencia.ler(competencia), pessoaId, semDono);
     }
 
+    @PreAuthorize(Autorizacao.FECHAMENTO_EDITAR)
     @PostMapping("/{competencia}/publicar")
     public FechamentoResponse publicar(@PathVariable String competencia,
                                        @RequestParam(defaultValue = "false") boolean forcar) {
         return service.publicar(Competencia.ler(competencia), forcar);
     }
 
+    @PreAuthorize(Autorizacao.FECHAMENTO_EDITAR)
     @DeleteMapping("/{competencia}/publicacao")
     public ResponseEntity<Void> reabrir(@PathVariable String competencia) {
         service.reabrir(Competencia.ler(competencia));

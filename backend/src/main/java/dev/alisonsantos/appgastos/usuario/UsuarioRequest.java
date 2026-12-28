@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
  *
  * Exemplo, o login da Gabriella:
  *   { "email": "gabriella@exemplo.com", "senha": "senhaInicial123",
- *     "perfil": "MEMBRO", "pessoaId": 2 }
+ *     "perfilId": 2, "pessoaId": 2 }
  *
  * A senha é OPCIONAL (Etapa 29): sem senha, o login é criado travado
  * (com uma senha aleatória que ninguém conhece), e você manda o convite
@@ -25,8 +25,8 @@ public record UsuarioRequest(
 
         String senha,
 
-        @NotNull(message = "é obrigatório (ADMIN ou MEMBRO)")
-        Perfil perfil,
+        @NotNull(message = "é obrigatório")
+        Long perfilId,
 
         Long pessoaId
 ) {
@@ -34,6 +34,6 @@ public record UsuarioRequest(
     /** Esconde a senha caso o objeto seja impresso num log. */
     @Override
     public String toString() {
-        return "UsuarioRequest[email=" + email + ", senha=***, perfil=" + perfil + ", pessoaId=" + pessoaId + "]";
+        return "UsuarioRequest[email=" + email + ", senha=***, perfilId=" + perfilId + ", pessoaId=" + pessoaId + "]";
     }
 }

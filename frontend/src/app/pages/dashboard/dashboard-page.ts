@@ -1,11 +1,11 @@
 /*
  * DASHBOARD: a visão de gestão dos gastos no cartão.
  *
- * Uma tela só para os dois perfis:
- *   - ADMIN (você): os dados ao vivo (inclusive a fatura aberta), de todo
- *     mundo ou de uma pessoa (o filtro "Pessoa");
- *   - MEMBRO (Gabi, mãe, pai): só a parte dele, dos meses já publicados.
- *     Quem decide isso é o backend (a rota /api/eu/...), pelo token.
+ * Uma tela só, com dois jeitos de ver (quem decide é a permissão do perfil):
+ *   - COM "ver dados da família" (DADOS_FAMILIA_VER, ex.: Administrador): os dados ao
+ *     vivo (inclusive a fatura aberta), de todo mundo ou de uma pessoa (o filtro "Pessoa");
+ *   - SEM ela (ex.: Membro): só a parte da própria pessoa, dos meses já publicados.
+ *     Quem garante isso é o backend (a rota /api/eu/...), pelo token.
  *
  * Os números seguem o mesmo critério do Fechamento: compras do cartão pelo
  * mês da FATURA, com as divisões repartidas por pessoa.
@@ -73,7 +73,7 @@ export class DashboardPage {
   /** Membro sem nenhum mês publicado ainda */
   readonly semMesesPublicados = signal(false);
   /** O membro só busca depois de saber qual é o último mês publicado */
-  private readonly pronto = signal(this.auth.ehAdmin());
+  private readonly pronto = signal(this.auth.pode('DADOS_FAMILIA_VER'));
 
   // ------------------------------------------------------------------ os números do topo
 
@@ -123,14 +123,14 @@ export class DashboardPage {
     }));
   });
 
-  /** "Por pessoa" só faz sentido para o admin, olhando todo mundo */
-  readonly mostrarPessoas = computed(() => this.auth.ehAdmin() && this.pessoaId() === null && this.porPessoa().length > 0);
+  /** "Por pessoa" só faz sentido para quem vê a família toda, olhando todo mundo */
+  readonly mostrarPessoas = computed(() => this.auth.pode('DADOS_FAMILIA_VER') && this.pessoaId() === null && this.porPessoa().length > 0);
 
   constructor() {
-    if (this.auth.ehAdmin()) {
+    if (this.auth.pode('DADOS_FAMILIA_VER')) {
       this.pessoaService.listar().subscribe({ next: (lista) => this.pessoas.set(lista) });
     } else {
-      // O membro abre no último mês publicado (o primeiro da lista, que vem do mais novo)
+      // Quem não vê a família abre no último mês publicado (o primeiro da lista, que vem do mais novo)
       this.areaMembroService.meses().subscribe({
         next: (meses) => {
           if (meses.length === 0) {
@@ -157,7 +157,7 @@ export class DashboardPage {
   carregar(competencia: string, pessoaId: number | null): void {
     this.carregando.set(true);
     this.erro.set(null);
-    const pedido = this.auth.ehAdmin()
+    const pedido = this.auth.pode('DADOS_FAMILIA_VER')
       ? this.dashboardService.doAdmin(competencia, pessoaId)
       : this.dashboardService.doMembro(competencia);
     pedido.subscribe({
@@ -186,7 +186,7 @@ export class DashboardPage {
    * "Outras" junta várias categorias, então não tem link.
    */
   linkCategoria(l: LinhaBarra): Record<string, string> | null {
-    if (!this.auth.ehAdmin() || l.chave === '__outras') {
+    if (!this.auth.pode('DADOS_FAMILIA_VER') || l.chave === '__outras') {
       return null;
     }
     const params: Record<string, string> = { mes: this.competencia() };

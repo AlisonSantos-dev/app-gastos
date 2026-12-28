@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.contafixa;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,11 +31,13 @@ public class GrupoVisibilidadeController {
         this.service = service;
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping
     public List<GrupoResponse> listar() {
         return service.listar();
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PutMapping("/{grupo}/visibilidade")
     public GrupoResponse definir(@PathVariable String grupo, @Valid @RequestBody VisibilidadeGrupoRequest pedido) {
         return service.definir(grupo, pedido.pessoaIds());

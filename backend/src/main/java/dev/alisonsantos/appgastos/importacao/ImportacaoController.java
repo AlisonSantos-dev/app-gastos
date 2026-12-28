@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.importacao;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -41,6 +43,7 @@ public class ImportacaoController {
      * O arquivo vai no campo "arquivo", e os ids das pessoas de cada seção
      * da planilha vão como campos de texto.
      */
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping(value = "/planilha", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResumoImportacao importar(
             @RequestPart("arquivo") MultipartFile arquivo,
@@ -57,22 +60,26 @@ public class ImportacaoController {
         return importacaoService.importar(arquivo, pessoas);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping("/sugestoes")
     public List<SugestaoResponse> sugestoes(@RequestParam(defaultValue = "PENDENTE") StatusSugestao status) {
         return importacaoService.listar(status);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping("/sugestoes/{id}/aprovar")
     public SugestaoResponse aprovar(@PathVariable Long id,
                                     @Valid @RequestBody(required = false) AprovacaoRequest ajustes) {
         return importacaoService.aprovar(id, ajustes);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping("/sugestoes/aprovar")
     public List<SugestaoResponse> aprovarVarias(@Valid @RequestBody AprovacaoLoteRequest pedido) {
         return importacaoService.aprovarVarias(pedido.ids());
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping("/sugestoes/{id}/descartar")
     public ResponseEntity<Void> descartar(@PathVariable Long id) {
         importacaoService.descartar(id);

@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.contestacao;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,11 +29,13 @@ public class ContestacaoMembroController {
         this.service = service;
     }
 
+    @PreAuthorize(Autorizacao.MEUS_MESES_VER)
     @GetMapping
     public List<ContestacaoResponse> minhas() {
         return service.minhas();
     }
 
+    @PreAuthorize(Autorizacao.MEUS_MESES_EDITAR)
     @PostMapping
     public ResponseEntity<ContestacaoResponse> contestar(@Valid @RequestBody ContestacaoRequest pedido) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.contestar(pedido));

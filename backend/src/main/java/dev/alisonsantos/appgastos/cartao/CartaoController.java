@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.cartao;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,16 +27,19 @@ public class CartaoController {
         this.cartaoService = cartaoService;
     }
 
+    @PreAuthorize(Autorizacao.LER_CARTOES)
     @GetMapping
     public List<CartaoResponse> listar() {
         return cartaoService.listar();
     }
 
+    @PreAuthorize(Autorizacao.LER_CARTOES)
     @GetMapping("/{id}")
     public CartaoResponse buscar(@PathVariable Long id) {
         return cartaoService.buscar(id);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PutMapping("/{id}")
     public CartaoResponse configurar(@PathVariable Long id, @Valid @RequestBody CartaoRequest pedido) {
         return cartaoService.configurar(id, pedido);

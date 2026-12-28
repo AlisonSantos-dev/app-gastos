@@ -24,7 +24,7 @@ import java.time.Instant;
  * O que vai dentro do token (as "claims"):
  *   sub:      o id do usuário
  *   email:    o e-mail
- *   perfil:   ADMIN ou MEMBRO (vira a permissão ROLE_ADMIN / ROLE_MEMBRO)
+ *   (sem perfil nem permissões: elas vêm do banco a cada requisição, ver ProvedorPermissoes)
  *   pessoaId: a pessoa que ele representa (se houver)
  *
  * O token NÃO é criptografado, só assinado: qualquer um que o tenha
@@ -66,8 +66,7 @@ public class TokenService {
                 .subject(String.valueOf(usuario.getId()))
                 .issuedAt(agora)
                 .expiresAt(expiraEm)
-                .claim("email", usuario.getEmail())
-                .claim("perfil", usuario.getPerfil().name());
+                .claim("email", usuario.getEmail());
         if (usuario.getPessoa() != null) {
             dados.claim("pessoaId", usuario.getPessoa().getId());
         }

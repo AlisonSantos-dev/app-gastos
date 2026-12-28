@@ -12,7 +12,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, firstValueFrom, tap } from 'rxjs';
 
 import { API_URL } from '../api';
 import { LoginRequest, LoginResponse, Usuario } from './auth.models';
@@ -38,8 +38,48 @@ export class AuthService {
   // computed = valor CALCULADO a partir de outros signals (recalcula sozinho)
   readonly usuario = computed(() => this.sessao()?.usuario ?? null);
   readonly estaLogado = computed(() => this.sessao() !== null);
-  readonly ehAdmin = computed(() => this.usuario()?.perfil === 'ADMIN');
+  /** As permissões do perfil de quem está logado (vêm do backend, a cada atualização) */
+  readonly permissoes = computed(() => new Set(this.usuario()?.permissoes ?? []));
   readonly nome = computed(() => this.usuario()?.pessoa ?? this.usuario()?.email ?? '');
+
+  /**
+   * Pode fazer alguma destas coisas? (true se tiver QUALQUER uma das permissões)
+   * É só conforto da tela (esconder menu e botão): quem protege de verdade é o backend.
+   */
+  pode(...permissoes: string[]): boolean {
+    const minhas = this.permissoes();
+    return permissoes.some((p) => minhas.has(p));
+  }
+
+  /**
+   * Pergunta ao backend o que o usuário pode agora e atualiza a sessão guardada.
+   * Assim, se o administrador mudar o seu perfil, o menu acompanha sem novo login.
+   * Se a chamada falhar (sem rede, por exemplo), não faz nada: não desloga ninguém.
+   */
+  atualizarPermissoes(): void {
+    void this.carregarPermissoes();
+  }
+
+  /**
+   * O mesmo, mas devolvendo uma Promise: o app espera por ela ANTES de decidir a primeira
+   * rota (veja o provideAppInitializer no app.config.ts). Sem isso, quem já estava logado
+   * antes dos perfis (sessão guardada sem permissões) cairia no início uma vez, porque o
+   * porteiro da rota rodaria antes de a lista chegar.
+   */
+  async carregarPermissoes(): Promise<void> {
+    const atual = this.sessao();
+    if (!atual || !this.token()) {
+      return;
+    }
+    try {
+      const usuario = await firstValueFrom(this.http.get<Usuario>(`${API_URL}/auth/eu`));
+      const nova: Sessao = { ...atual, usuario };
+      this.sessao.set(nova);
+      this.guardar(nova);
+    } catch {
+      // sem rede, por exemplo: segue com o que já tem, sem deslogar ninguém
+    }
+  }
 
   /** O token atual, ou null se não estiver logado (o interceptor usa isso) */
   token(): string | null {

@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.edicao;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +25,7 @@ public class EdicaoTransacaoController {
         this.edicaoService = edicaoService;
     }
 
+    @PreAuthorize(Autorizacao.EDITAR_TRANSACOES)
     @PatchMapping("/{id}")
     public EdicaoTransacaoResponse editar(@PathVariable Long id, @Valid @RequestBody EdicaoTransacaoRequest pedido) {
         return edicaoService.editar(id, pedido);

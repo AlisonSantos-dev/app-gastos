@@ -1,0 +1,120 @@
+<div class="barra-cadastro">
+  <button type="button" class="botao primario" (click)="novo()">+ Novo</button>
+  <input
+    class="busca"
+    type="search"
+    placeholder="Buscar perfil..."
+    [value]="busca()"
+    (input)="busca.set($any($event.target).value)"
+  />
+</div>
+
+@if (mensagem()) {
+  <p class="mensagem-ok">{{ mensagem() }}</p>
+}
+@if (erro()) {
+  <p class="aviso-erro">{{ erro() }}</p>
+}
+
+<!-- ===================== novo / editar perfil ===================== -->
+@if (formAberto()) {
+  <form class="formulario-cadastro" (ngSubmit)="salvar()" autocomplete="off">
+    <h2>{{ editandoId() === null ? 'Novo perfil' : 'Editar perfil' }}</h2>
+
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="nomePerfil">Nome do perfil</label>
+        <input id="nomePerfil" name="nomePerfil" [(ngModel)]="nome" maxlength="60" placeholder="ex.: Financeiro" />
+      </div>
+    </div>
+
+    <!-- As telas: uma linha por tela, com Ver e Editar -->
+    <table class="tabela permissoes">
+      <thead>
+        <tr>
+          <th>Tela</th>
+          <th class="marca">Ver</th>
+          <th class="marca">Editar</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (g of telas(); track g.chave) {
+          <tr>
+            <td>{{ g.rotulo }}</td>
+            <td class="marca">
+              @if (codigoDa(g, 'VER'); as ver) {
+                <input
+                  type="checkbox"
+                  [name]="ver"
+                  [checked]="estaMarcada(ver)"
+                  (change)="alternar(g, ver)"
+                  [attr.aria-label]="'Ver ' + g.rotulo"
+                />
+              }
+            </td>
+            <td class="marca">
+              @if (codigoDa(g, 'EDITAR'); as editar) {
+                <input
+                  type="checkbox"
+                  [name]="editar"
+                  [checked]="estaMarcada(editar)"
+                  (change)="alternar(g, editar)"
+                  [attr.aria-label]="'Editar ' + g.rotulo"
+                />
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <!-- As permissões avulsas (acesso e dados da família) -->
+    @for (g of especiais(); track g.chave) {
+      @for (p of g.permissoes; track p.codigo) {
+        <label class="caixinha especial">
+          <input type="checkbox" [name]="p.codigo" [checked]="estaMarcada(p.codigo)" (change)="alternar(g, p.codigo)" />
+          <span>
+            <strong>{{ p.rotulo }}</strong>
+            <small class="suave-texto">{{ p.descricao }}</small>
+          </span>
+        </label>
+      }
+    }
+
+    <div class="botoes">
+      <button type="submit" class="botao primario" [disabled]="salvando()">Salvar perfil</button>
+      <button type="button" class="botao discreto" (click)="fechar()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<!-- ===================== a tabela ===================== -->
+<div class="tabela-cartao">
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th>Nome do perfil</th>
+        <th>Permissões</th>
+        <th>Usuários</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of perfisFiltrados(); track p.id) {
+        <tr>
+          <td><strong>{{ p.nome }}</strong></td>
+          <td>{{ p.qtdPermissoes }}</td>
+          <td>{{ p.qtdUsuarios }}</td>
+          <td class="acoes">
+            <button type="button" class="botao discreto pequeno" (click)="editar(p)">Editar</button>
+            <button type="button" class="botao discreto pequeno" (click)="excluir(p)">Excluir</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4" class="suave-texto">Nenhum perfil encontrado.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

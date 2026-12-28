@@ -1,7 +1,7 @@
 <h1>Olá, {{ auth.nome() }}! 👋</h1>
 
-@if (!auth.ehAdmin()) {
-  <!-- ===================== MEMBRO ===================== -->
+@if (verMeusMeses()) {
+  <!-- ===================== MEUS MESES (área da pessoa) =====================  -->
   @if (ultimoMes(); as m) {
     <a routerLink="/meus-meses" class="cartao ultimo-mes">
       <span class="suave">Último mês fechado: <strong>{{ rotulo(m.competencia) }}</strong></span>
@@ -21,25 +21,33 @@
   } @else if (semMeses()) {
     <p class="suave">Nenhum mês fechado ainda. Quando o Alison publicar, ele aparece aqui.</p>
   }
-} @else {
-  <!-- ===================== ADMIN ===================== -->
+}
+
+@if (verPainel()) {
+  <!-- ===================== PAINEL DE GESTÃO (por permissão) ===================== -->
 
   <!-- Escolha do mês (componente reutilizável, ligado nos dois sentidos) -->
-  <div class="seletor-mes">
-    <app-seletor-mes [(competencia)]="competencia" />
+  @if (verFechamento() || sincronizarPermitido()) {
+    <div class="seletor-mes">
+      @if (verFechamento()) {
+        <app-seletor-mes [(competencia)]="competencia" />
 
-    @if (fechamento(); as f) {
-      <span class="selo" [class.publicado]="f.status === 'PUBLICADO'">
-        {{ f.status === 'PUBLICADO' ? 'Publicado' : 'Prévia' }}
-      </span>
-    }
+        @if (fechamento(); as f) {
+          <span class="selo" [class.publicado]="f.status === 'PUBLICADO'">
+            {{ f.status === 'PUBLICADO' ? 'Publicado' : 'Prévia' }}
+          </span>
+        }
+      }
 
-    <button type="button" class="botao discreto sincronizar" (click)="sincronizar()" [disabled]="sincronizando()">
-      <!-- a classe "girando" faz o ícone rodar enquanto sincroniza -->
-      <span [class.girando]="sincronizando()" aria-hidden="true">🔄</span>
-      {{ sincronizando() ? 'Sincronizando...' : 'Sincronizar agora' }}
-    </button>
-  </div>
+      @if (sincronizarPermitido()) {
+        <button type="button" class="botao discreto sincronizar" (click)="sincronizar()" [disabled]="sincronizando()">
+          <!-- a classe "girando" faz o ícone rodar enquanto sincroniza -->
+          <span [class.girando]="sincronizando()" aria-hidden="true">🔄</span>
+          {{ sincronizando() ? 'Sincronizando...' : 'Sincronizar agora' }}
+        </button>
+      }
+    </div>
+  }
 
   <!-- Última sincronização (o app também sincroniza sozinho) -->
   @if (ultimaSync(); as u) {

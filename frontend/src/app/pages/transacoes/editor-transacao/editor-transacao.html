@@ -148,29 +148,31 @@
       }
     </ul>
 
-    <!-- Criar uma pessoa aqui mesmo: ela já aparece marcada na lista acima -->
-    @if (novaPessoaAberta()) {
-      <div class="nova-pessoa">
-        <input
-          type="text"
-          name="novaPessoa"
-          placeholder="Nome da pessoa"
-          maxlength="100"
-          aria-label="Nome da nova pessoa"
-          [(ngModel)]="novaPessoaNome"
-          [disabled]="criandoPessoa()"
-          (keydown.enter)="criarPessoa()"
-          (keydown.escape)="cancelarNovaPessoa()"
-        />
-        <button type="button" class="botao primario" (click)="criarPessoa()" [disabled]="criandoPessoa()">
-          {{ criandoPessoa() ? 'Criando...' : 'Adicionar' }}
-        </button>
-        <button type="button" class="botao discreto" (click)="cancelarNovaPessoa()" [disabled]="criandoPessoa()">
-          Cancelar
-        </button>
-      </div>
-    } @else {
-      <button type="button" class="link nova-pessoa-botao" (click)="abrirNovaPessoa()">+ Nova pessoa</button>
+    @if (podeCadastrar()) {
+      <!-- Criar uma pessoa aqui mesmo: ela já aparece marcada na lista acima -->
+      @if (novaPessoaAberta()) {
+        <div class="nova-pessoa">
+          <input
+            type="text"
+            name="novaPessoa"
+            placeholder="Nome da pessoa"
+            maxlength="100"
+            aria-label="Nome da nova pessoa"
+            [(ngModel)]="novaPessoaNome"
+            [disabled]="criandoPessoa()"
+            (keydown.enter)="criarPessoa()"
+            (keydown.escape)="cancelarNovaPessoa()"
+          />
+          <button type="button" class="botao primario" (click)="criarPessoa()" [disabled]="criandoPessoa()">
+            {{ criandoPessoa() ? 'Criando...' : 'Adicionar' }}
+          </button>
+          <button type="button" class="botao discreto" (click)="cancelarNovaPessoa()" [disabled]="criandoPessoa()">
+            Cancelar
+          </button>
+        </div>
+      } @else {
+        <button type="button" class="link nova-pessoa-botao" (click)="abrirNovaPessoa()">+ Nova pessoa</button>
+      }
     }
 
     @if (modo !== 'IGUAL') {
@@ -188,50 +190,52 @@
     }
   </section>
 
-  <!-- ===================== REGRA (recolhida) ===================== -->
-  <section>
-    @if (!regraAberta()) {
-      <button type="button" class="botao discreto" (click)="regraAberta.set(true)">
-        Criar regra para este estabelecimento
-      </button>
-    } @else {
-      <h3>Criar regra</h3>
-      <p class="aviso-regra">
-        A regra vale para TODAS as compras deste estabelecimento, as de agora e as próximas.
-      </p>
-      <div class="campo">
-        <label for="chave">Quando a descrição do banco contiver</label>
-        <input id="chave" [(ngModel)]="regraChave" maxlength="255" />
-      </div>
-
-      <div class="duas-colunas">
+  @if (podeCadastrar()) {
+    <!-- ===================== REGRA (recolhida) ===================== -->
+    <section>
+      @if (!regraAberta()) {
+        <button type="button" class="botao discreto" (click)="regraAberta.set(true)">
+          Criar regra para este estabelecimento
+        </button>
+      } @else {
+        <h3>Criar regra</h3>
+        <p class="aviso-regra">
+          A regra vale para TODAS as compras deste estabelecimento, as de agora e as próximas.
+        </p>
         <div class="campo">
-          <label for="regra-nome">Chamar de</label>
-          <input id="regra-nome" [(ngModel)]="regraNome" maxlength="255" placeholder="ex.: Mercado Bom Dia" />
+          <label for="chave">Quando a descrição do banco contiver</label>
+          <input id="chave" [(ngModel)]="regraChave" maxlength="255" />
         </div>
-        <div class="campo">
-          <label for="regra-dono">E o dono é</label>
-          <select id="regra-dono" [(ngModel)]="regraDonoId">
-            <option [ngValue]="null">— não mudar —</option>
-            @for (p of pessoas(); track p.id) {
-              <option [ngValue]="p.id">{{ p.nome }}</option>
-            }
-          </select>
-        </div>
-      </div>
 
-      @if (transacao().cartao) {
-        <label class="caixinha">
-          <input type="checkbox" [(ngModel)]="regraSoNesteCartao" />
-          Só no cartão {{ transacao().cartao }}
-        </label>
+        <div class="duas-colunas">
+          <div class="campo">
+            <label for="regra-nome">Chamar de</label>
+            <input id="regra-nome" [(ngModel)]="regraNome" maxlength="255" placeholder="ex.: Mercado Bom Dia" />
+          </div>
+          <div class="campo">
+            <label for="regra-dono">E o dono é</label>
+            <select id="regra-dono" [(ngModel)]="regraDonoId">
+              <option [ngValue]="null">— não mudar —</option>
+              @for (p of pessoas(); track p.id) {
+                <option [ngValue]="p.id">{{ p.nome }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (transacao().cartao) {
+          <label class="caixinha">
+            <input type="checkbox" [(ngModel)]="regraSoNesteCartao" />
+            Só no cartão {{ transacao().cartao }}
+          </label>
+        }
+
+        <button type="button" class="botao discreto" (click)="criarRegra()" [disabled]="salvando()">
+          Criar regra
+        </button>
       }
-
-      <button type="button" class="botao discreto" (click)="criarRegra()" [disabled]="salvando()">
-        Criar regra
-      </button>
-    }
-  </section>
+    </section>
+  }
 
   <!-- ===================== RODAPÉ FIXO: UM SALVAR SÓ ===================== -->
   <footer class="rodape">

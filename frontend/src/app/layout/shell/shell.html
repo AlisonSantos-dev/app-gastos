@@ -18,18 +18,10 @@
 
     <nav>
       @for (item of itens(); track item.rota) {
-        @if (item.pronto) {
-          <a [routerLink]="item.rota" routerLinkActive="ativo" class="item" (click)="fecharMenu()">
-            <span class="icone" aria-hidden="true">{{ item.icone }}</span>
-            {{ item.rotulo }}
-          </a>
-        } @else {
-          <span class="item desabilitado" title="Chega nas próximas etapas">
-            <span class="icone" aria-hidden="true">{{ item.icone }}</span>
-            {{ item.rotulo }}
-            <small class="em-breve">em breve</small>
-          </span>
-        }
+        <a [routerLink]="item.rota" routerLinkActive="ativo" class="item" (click)="fecharMenu()">
+          <span class="icone" aria-hidden="true">{{ item.icone }}</span>
+          {{ item.rotulo }}
+        </a>
       }
     </nav>
 
@@ -37,7 +29,7 @@
       <span class="avatar" aria-hidden="true">{{ inicial() }}</span>
       <div class="dados">
         <strong>{{ auth.nome() }}</strong>
-        <small>{{ auth.ehAdmin() ? 'Administrador' : 'Membro' }}</small>
+        <small>{{ auth.usuario()?.perfilNome }}</small>
       </div>
       <button type="button" class="botao discreto sair" (click)="auth.sair()">Sair</button>
     </div>

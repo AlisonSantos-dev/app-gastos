@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.transacao;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import dev.alisonsantos.appgastos.comum.Competencia;
 import dev.alisonsantos.appgastos.conta.TipoConta;
 import dev.alisonsantos.appgastos.comum.PaginaResponse;
@@ -35,6 +37,7 @@ public class TransacaoController {
         this.consultaService = consultaService;
     }
 
+    @PreAuthorize(Autorizacao.LER_TRANSACOES)
     @GetMapping
     public PaginaResponse<TransacaoResponse> listar(
             @RequestParam(required = false) Long contaId,
@@ -60,6 +63,7 @@ public class TransacaoController {
     }
 
     /** GET /api/transacoes/123: uma transação só (o editor da Caixa) */
+    @PreAuthorize(Autorizacao.LER_TRANSACOES)
     @GetMapping("/{id}")
     public TransacaoResponse buscar(@PathVariable Long id) {
         return consultaService.buscarPorId(id);

@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.legenda;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -37,16 +39,19 @@ public class RegraController {
         this.regraService = regraService;
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping
     public List<RegraResponse> listar(@RequestParam(defaultValue = "false") boolean incluirInativas) {
         return regraService.listar(incluirInativas);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping("/{id}")
     public RegraResponse buscar(@PathVariable Long id) {
         return regraService.buscar(id);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping
     public ResponseEntity<RegraResponse> criar(@Valid @RequestBody RegraRequest pedido) {
         RegraResponse criada = regraService.criar(pedido);
@@ -57,11 +62,13 @@ public class RegraController {
         return ResponseEntity.created(local).body(criada);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PutMapping("/{id}")
     public RegraResponse atualizar(@PathVariable Long id, @Valid @RequestBody RegraRequest pedido) {
         return regraService.atualizar(id, pedido);
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> desativar(@PathVariable Long id) {
         regraService.desativar(id);
@@ -69,6 +76,7 @@ public class RegraController {
     }
 
     /** Volta a usar uma regra desativada (e reaplica a legenda). */
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping("/{id}/reativar")
     public RegraResponse reativar(@PathVariable Long id) {
         return regraService.reativar(id);

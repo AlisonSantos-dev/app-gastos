@@ -1,5 +1,7 @@
 package dev.alisonsantos.appgastos.sync;
 
+import dev.alisonsantos.appgastos.acesso.Autorizacao;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +32,7 @@ public class SincronizacaoController {
         this.sincronizacaoService = sincronizacaoService;
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_EDITAR)
     @PostMapping
     public ResponseEntity<?> sincronizar() {
         try {
@@ -40,6 +43,7 @@ public class SincronizacaoController {
         }
     }
 
+    @PreAuthorize(Autorizacao.CADASTROS_VER)
     @GetMapping("/ultima")
     public UltimaSincronizacaoResponse ultima() {
         return sincronizacaoService.ultima();

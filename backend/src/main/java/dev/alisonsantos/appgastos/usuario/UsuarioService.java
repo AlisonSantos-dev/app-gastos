@@ -1,5 +1,9 @@
 package dev.alisonsantos.appgastos.usuario;
 
+import dev.alisonsantos.appgastos.acesso.GuardaAcessoAdministrativo;
+import dev.alisonsantos.appgastos.acesso.PerfilAcesso;
+import dev.alisonsantos.appgastos.acesso.PerfilAcessoService;
+import dev.alisonsantos.appgastos.acesso.ProvedorPermissoes;
 import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.comum.RegraNegocioException;
 import dev.alisonsantos.appgastos.pessoa.Pessoa;
@@ -20,6 +24,9 @@ public class UsuarioService {
     private final UsuarioRepository repository;
     private final PessoaService pessoaService;
     private final PasswordEncoder passwordEncoder;
+    private final PerfilAcessoService perfilService;
+    private final GuardaAcessoAdministrativo guarda;
+    private final ProvedorPermissoes provedor;
 
     /**
      * Um hash de uma senha qualquer, usado quando o e-mail não existe: o
@@ -29,10 +36,15 @@ public class UsuarioService {
      */
     private final String hashFalso;
 
-    public UsuarioService(UsuarioRepository repository, PessoaService pessoaService, PasswordEncoder passwordEncoder) {
+    public UsuarioService(UsuarioRepository repository, PessoaService pessoaService, PasswordEncoder passwordEncoder,
+                          PerfilAcessoService perfilService, GuardaAcessoAdministrativo guarda,
+                          ProvedorPermissoes provedor) {
         this.repository = repository;
         this.pessoaService = pessoaService;
         this.passwordEncoder = passwordEncoder;
+        this.perfilService = perfilService;
+        this.guarda = guarda;
+        this.provedor = provedor;
         this.hashFalso = passwordEncoder.encode("usuario-que-nao-existe");
     }
 
@@ -101,26 +113,53 @@ public class UsuarioService {
                 throw new RegraNegocioException("A pessoa \"" + pessoa.getNome() + "\" já tem um usuário.");
             }
         }
-        if (pedido.perfil() == Perfil.MEMBRO && pessoa == null) {
-            throw new RegraNegocioException("Um membro precisa estar ligado a uma pessoa (pessoaId).");
-        }
+        PerfilAcesso perfil = perfilService.encontrar(pedido.perfilId());
+        exigirPessoaSeNaoVeFamilia(perfil, pessoa);
 
-        Usuario usuario = new Usuario(email, passwordEncoder.encode(senha), pedido.perfil(), pessoa);
+        Usuario usuario = new Usuario(email, passwordEncoder.encode(senha), perfil, pessoa);
         return UsuarioResponse.de(repository.save(usuario));
     }
 
-    /** "Excluir" = desativar: ele não consegue mais entrar. */
+    /** "Excluir" = desativar: ele não consegue mais entrar (nem com um token que ainda não venceu). */
     @Transactional
     public void desativar(Long id, Long idDeQuemPede) {
         if (id.equals(idDeQuemPede)) {
             throw new RegraNegocioException("Você não pode desativar o seu próprio usuário.");
         }
+        guarda.travar();
         encontrar(id).setAtivo(false);
+        guarda.verificar(idDeQuemPede);
+        provedor.invalidarAposCommit(id);
     }
 
     @Transactional
     public void reativar(Long id) {
         encontrar(id).setAtivo(true);
+        provedor.invalidarAposCommit(id);
+    }
+
+    /**
+     * Troca o perfil de acesso de alguém. Vale na próxima requisição dele (sem novo login).
+     * Respeita as proteções: o app não fica sem administrador e ninguém tira o próprio acesso.
+     */
+    @Transactional
+    public UsuarioResponse alterarPerfil(Long id, Long perfilId, Long idDeQuemPede) {
+        guarda.travar();
+        Usuario usuario = encontrar(id);
+        PerfilAcesso perfil = perfilService.encontrar(perfilId);
+        exigirPessoaSeNaoVeFamilia(perfil, usuario.getPessoa());
+        usuario.trocarPerfil(perfil);
+        guarda.verificar(idDeQuemPede);
+        provedor.invalidarAposCommit(id);
+        return UsuarioResponse.de(usuario);
+    }
+
+    /** Perfil sem DADOS_FAMILIA_VER mostra só os dados "da própria pessoa": então precisa de uma pessoa. */
+    private void exigirPessoaSeNaoVeFamilia(PerfilAcesso perfil, Pessoa pessoa) {
+        if (pessoa == null && !perfil.tem(dev.alisonsantos.appgastos.acesso.Permissao.DADOS_FAMILIA_VER)) {
+            throw new RegraNegocioException("O perfil \"" + perfil.getNome() + "\" só mostra os dados da própria "
+                    + "pessoa: ligue o usuário a uma pessoa (pessoaId).");
+        }
     }
 
     /**
