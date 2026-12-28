@@ -47,8 +47,9 @@ export class InicioPage {
   readonly verFechamento = computed(() => this.auth.pode('FECHAMENTO_VER'));
   readonly verCaixa = computed(() => this.auth.pode('CAIXA_VER'));
   readonly verContestacoes = computed(() => this.auth.pode('CONTESTACOES_VER'));
-  readonly verSync = computed(() => this.auth.pode('CADASTROS_VER'));
-  readonly sincronizarPermitido = computed(() => this.auth.pode('CADASTROS_EDITAR'));
+  // Cadastros e sincronização são da família toda: exigem também DADOS_FAMILIA_VER
+  readonly verSync = computed(() => this.auth.pode('CADASTROS_VER') && this.auth.veFamilia());
+  readonly sincronizarPermitido = computed(() => this.auth.pode('CADASTROS_EDITAR') && this.auth.veFamilia());
   readonly verMeusMeses = computed(() => this.auth.pode('MEUS_MESES_VER'));
   /** O painel de gestão aparece se houver pelo menos um bloco dele para mostrar */
   readonly verPainel = computed(

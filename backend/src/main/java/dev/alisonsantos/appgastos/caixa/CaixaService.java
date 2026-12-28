@@ -7,6 +7,7 @@ import dev.alisonsantos.appgastos.comum.RegraNegocioException;
 import dev.alisonsantos.appgastos.divisao.Rateio;
 import dev.alisonsantos.appgastos.edicao.EdicaoTransacaoResponse;
 import dev.alisonsantos.appgastos.edicao.PropagadorParcelas;
+import dev.alisonsantos.appgastos.escopo.EscopoPessoa;
 import dev.alisonsantos.appgastos.pessoa.Pessoa;
 import dev.alisonsantos.appgastos.pessoa.PessoaService;
 import dev.alisonsantos.appgastos.transacao.OrigemDescricao;
@@ -50,12 +51,14 @@ public class CaixaService {
     private final TransacaoRepository transacaoRepository;
     private final PessoaService pessoaService;
     private final PropagadorParcelas propagadorParcelas;
+    private final EscopoPessoa escopo;
 
     public CaixaService(TransacaoRepository transacaoRepository, PessoaService pessoaService,
-                        PropagadorParcelas propagadorParcelas) {
+                        PropagadorParcelas propagadorParcelas, EscopoPessoa escopo) {
         this.transacaoRepository = transacaoRepository;
         this.pessoaService = pessoaService;
         this.propagadorParcelas = propagadorParcelas;
+        this.escopo = escopo;
     }
 
     // ------------------------------------------------------------------
@@ -68,17 +71,18 @@ public class CaixaService {
         Pageable paginacao = PageRequest.of(Math.max(pagina, 0), tamanhoSeguro,
                 Sort.by(Sort.Direction.DESC, "dataTransacao").and(Sort.by(Sort.Direction.DESC, "id")));
 
-        return PaginaResponse.de(transacaoRepository.findAll(pendentes(motivo), paginacao)
+        return PaginaResponse.de(transacaoRepository.findAll(pendentesDoEscopo(motivo), paginacao)
                 .map(ItemCaixaResponse::de));
     }
 
     @Transactional(readOnly = true)
     public ResumoCaixaResponse resumo() {
+        // Os contadores (e os badges do menu) usam o mesmo filtro da lista, com o escopo da pessoa
         return new ResumoCaixaResponse(
-                transacaoRepository.count(pendentes(null)),
-                transacaoRepository.count(pendentes(MotivoPendencia.SEM_DONO)),
-                transacaoRepository.count(pendentes(MotivoPendencia.SEM_LEGENDA)),
-                transacaoRepository.count(pendentes(MotivoPendencia.REVISAO_MANUAL)));
+                transacaoRepository.count(pendentesDoEscopo(null)),
+                transacaoRepository.count(pendentesDoEscopo(MotivoPendencia.SEM_DONO)),
+                transacaoRepository.count(pendentesDoEscopo(MotivoPendencia.SEM_LEGENDA)),
+                transacaoRepository.count(pendentesDoEscopo(MotivoPendencia.REVISAO_MANUAL)));
     }
 
     // ------------------------------------------------------------------
@@ -93,17 +97,31 @@ public class CaixaService {
             throw new RegraNegocioException("Só gastos têm dono. Esta transação é " + transacao.getTipoLancamento() + ".");
         }
 
+        escopo.exigirEditavel(transacao);
+
         Pessoa pessoa = pessoaService.encontrar(pessoaId);
         if (!pessoa.isAtivo()) {
             throw new RegraNegocioException("A pessoa \"" + pessoa.getNome() + "\" está desativada.");
         }
 
-        List<Transacao> parcelas = propagadorParcelas.parcelasDaMesmaCompra(transacao);
+        List<Transacao> parcelas = escopo.soEditaveis(transacao, propagadorParcelas.parcelasDaMesmaCompra(transacao));
         for (Transacao parcela : parcelas) {
             parcela.definirPessoa(pessoa, OrigemPessoa.MANUAL);
             parcela.marcarRevisada();
         }
+        // Passou a compra para outra pessoa? Ela sai do escopo de quem clicou e volta para a Caixa da família
+        escopo.devolverSeSaiuDoEscopo(parcelas);
         return new ResultadoConfirmacao(parcelas.size(), List.of());
+    }
+
+    /**
+     * Confirma uma compra só. Se for de outra pessoa (ou de mês publicado), quem não vê a família
+     * recebe o erro (404 ou 422); no lote, a mesma compra vira só um aviso.
+     */
+    @Transactional
+    public ResultadoConfirmacao confirmarUma(Long id) {
+        transacaoRepository.findById(id).ifPresent(escopo::exigirEditavel);
+        return confirmar(List.of(id));
     }
 
     /** Confirma uma ou várias compras como estão. Só as que têm dono (ou estão divididas) podem ser confirmadas. */
@@ -114,7 +132,8 @@ public class CaixaService {
 
         for (Long id : new LinkedHashSet<>(ids)) {
             Transacao transacao = transacaoRepository.findById(id).orElse(null);
-            if (transacao == null) {
+            if (transacao == null || !podeMexer(transacao)) {
+                // Compra de outra pessoa (ou de mês publicado) responde igual a "não existe"
                 avisos.add("Transação " + id + ": não encontrada.");
                 continue;
             }
@@ -126,7 +145,7 @@ public class CaixaService {
                         + "): escolha o dono antes de confirmar.");
                 continue;
             }
-            for (Transacao parcela : propagadorParcelas.parcelasDaMesmaCompra(transacao)) {
+            for (Transacao parcela : escopo.soEditaveis(transacao, propagadorParcelas.parcelasDaMesmaCompra(transacao))) {
                 parcela.marcarRevisada();
                 confirmadas.add(parcela);
             }
@@ -148,7 +167,9 @@ public class CaixaService {
             throw new RegraNegocioException("Só gastos passam pela caixa. Esta transação é " + transacao.getTipoLancamento() + ".");
         }
 
-        List<Transacao> parcelas = propagadorParcelas.parcelasDaMesmaCompra(transacao);
+        escopo.exigirEditavel(transacao);
+
+        List<Transacao> parcelas = escopo.soEditaveis(transacao, propagadorParcelas.parcelasDaMesmaCompra(transacao));
         parcelas.forEach(Transacao::desmarcarRevisada);
         return new EdicaoTransacaoResponse(parcelas.size(), parcelas.stream().map(TransacaoResponse::de).toList());
     }
@@ -203,8 +224,25 @@ public class CaixaService {
         };
     }
 
+    /** A mesma Caixa, só com o que a pessoa logada enxerga (a família toda, se ela tiver essa permissão). */
+    private Specification<Transacao> pendentesDoEscopo(MotivoPendencia motivo) {
+        return pendentes(motivo).and(escopo.filtro());
+    }
+
+    /** O pedido em lote ("confirmar estas"): a compra precisa ser editável por quem pediu. */
+    private boolean podeMexer(Transacao transacao) {
+        try {
+            escopo.exigirEditavel(transacao);
+            return true;
+        } catch (RecursoNaoEncontradoException | RegraNegocioException e) {
+            return false;
+        }
+    }
+
     private Transacao encontrar(Long id) {
-        return transacaoRepository.findById(id)
+        Transacao transacao = transacaoRepository.findById(id)
                 .orElseThrow(() -> RecursoNaoEncontradoException.de("Transação", id));
+        escopo.exigirVisivel(transacao);
+        return transacao;
     }
 }

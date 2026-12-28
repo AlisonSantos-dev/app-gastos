@@ -2,6 +2,7 @@ package dev.alisonsantos.appgastos.edicao;
 
 import dev.alisonsantos.appgastos.classificacao.ClassificadorLancamento;
 import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
+import dev.alisonsantos.appgastos.escopo.EscopoPessoa;
 import dev.alisonsantos.appgastos.comum.RegraNegocioException;
 import dev.alisonsantos.appgastos.destino.DestinoPadrao;
 import dev.alisonsantos.appgastos.legenda.AplicadorLegenda;
@@ -49,6 +50,7 @@ public class EdicaoTransacaoService {
     private final ClassificadorLancamento classificador;
     private final AplicadorLegenda aplicadorLegenda;
     private final DestinoPadrao destinoPadrao;
+    private final EscopoPessoa escopo;
 
     public EdicaoTransacaoService(TransacaoRepository transacaoRepository,
                                   RegraRepository regraRepository,
@@ -56,7 +58,8 @@ public class EdicaoTransacaoService {
                                   PropagadorParcelas propagadorParcelas,
                                   ClassificadorLancamento classificador,
                                   AplicadorLegenda aplicadorLegenda,
-                                  DestinoPadrao destinoPadrao) {
+                                  DestinoPadrao destinoPadrao,
+                                  EscopoPessoa escopo) {
         this.transacaoRepository = transacaoRepository;
         this.regraRepository = regraRepository;
         this.pessoaService = pessoaService;
@@ -64,6 +67,7 @@ public class EdicaoTransacaoService {
         this.classificador = classificador;
         this.aplicadorLegenda = aplicadorLegenda;
         this.destinoPadrao = destinoPadrao;
+        this.escopo = escopo;
     }
 
     @Transactional
@@ -73,10 +77,13 @@ public class EdicaoTransacaoService {
         Transacao transacao = transacaoRepository.findById(id)
                 .orElseThrow(() -> RecursoNaoEncontradoException.de("Transação", id));
 
+        // Quem não vê a família toda só mexe em compra sua (senão 404) e de mês ainda não publicado
+        escopo.exigirEditavel(transacao);
+
         Pessoa pessoa = pedido.pessoaId() == null ? null : pessoaAtiva(pedido.pessoaId());
 
         List<Transacao> alvos = pedido.devePropagar()
-                ? propagadorParcelas.parcelasDaMesmaCompra(transacao)
+                ? escopo.soEditaveis(transacao, propagadorParcelas.parcelasDaMesmaCompra(transacao))
                 : List.of(transacao);
 
         List<Regra> regras = regraRepository.findByAtivaTrue();
@@ -84,6 +91,8 @@ public class EdicaoTransacaoService {
             aplicarEdicao(alvo, pedido, pessoa);
             reaplicarAutomaticos(alvo, regras);
         }
+        // Passou o dono para outra pessoa? A compra sai do escopo de quem editou e volta para a Caixa da família
+        escopo.devolverSeSaiuDoEscopo(alvos);
 
         return new EdicaoTransacaoResponse(alvos.size(),
                 alvos.stream().map(TransacaoResponse::de).toList());

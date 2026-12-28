@@ -110,18 +110,21 @@ class PerfisDeAcessoIntegracaoTest extends TesteDeIntegracao {
     }
 
     @Test
-    @DisplayName("Tela dos dados de todos exige a permissão da tela E DADOS_FAMILIA_VER (falha segura do PR 1)")
-    void telaExigeFamilia() throws Exception {
+    @DisplayName("Tela por pessoa abre sem DADOS_FAMILIA_VER (filtrada); o que é da família segue exigindo")
+    void telaPorPessoaEDaFamilia() throws Exception {
         PerfilAcesso semFamilia = criarPerfil("TPA Caixa sem familia", Permissao.CAIXA_VER, Permissao.CAIXA_EDITAR);
         PerfilAcesso comFamilia = criarPerfil("TPA Caixa com familia", Permissao.CAIXA_VER, Permissao.CAIXA_EDITAR,
                 Permissao.DADOS_FAMILIA_VER);
         String tokenSem = novoUsuario("caixa.sem@teste.com", semFamilia, "Caixa Sem Teste");
         String tokenCom = novoUsuario("caixa.com@teste.com", comFamilia, "Caixa Com Teste");
 
-        assertThat(api.get("/api/caixa", tokenSem).status()).isEqualTo(403);
-        assertThat(api.get("/api/caixa/resumo", tokenSem).status()).isEqualTo(403);
+        // O filtro por pessoa mora nos services (veja EscopoPorPessoaIntegracaoTest): as duas abrem a Caixa
+        assertThat(api.get("/api/caixa", tokenSem).status()).isEqualTo(200);
+        assertThat(api.get("/api/caixa/resumo", tokenSem).status()).isEqualTo(200);
         assertThat(api.get("/api/caixa", tokenCom).status()).isEqualTo(200);
-        assertThat(api.get("/api/caixa/resumo", tokenCom).status()).isEqualTo(200);
+
+        // "Confirmar tudo até uma data" mexe nas compras de todos: só com a família
+        assertThat(api.post("/api/caixa/confirmar-ate", "{\"data\": \"2000-01-01\"}", tokenSem).status()).isEqualTo(403);
 
         // Só a permissão da Caixa não abre as outras telas
         assertThat(api.get("/api/fechamentos/" + MES, tokenCom).status()).isEqualTo(403);

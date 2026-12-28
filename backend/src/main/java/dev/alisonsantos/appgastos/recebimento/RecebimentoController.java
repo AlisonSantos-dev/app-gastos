@@ -41,7 +41,7 @@ public class RecebimentoController {
         return service.painel(Competencia.ler(competencia));
     }
 
-    @PreAuthorize(Autorizacao.RECEBIMENTOS_VER)
+    @PreAuthorize(Autorizacao.RECEBIMENTOS_SUGESTOES)
     @GetMapping("/sugestoes")
     public List<SugestaoRecebimentoResponse> sugestoes(@RequestParam(defaultValue = "60") int dias) {
         return service.sugestoes(dias);

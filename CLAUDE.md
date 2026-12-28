@@ -46,6 +46,7 @@ O repositório é **público** e é portfólio: código, comentários, commits e
 - Compra dividida vira **uma parte por pessoa** (tabela `rateio`). Fechamento e dashboard usam as mesmas partes e precisam bater.
 - **Membro** (Gabi, mãe, pai) só vê os meses **publicados** e só a parte dele. A pessoa vem **sempre do token** (`UsuarioAtual`), nunca de um parâmetro. Rotas do membro: `/api/eu/**`. O resto de `/api/**` é só ADMIN.
 - Edições manuais (nome, categoria, dono) **nunca** são sobrescritas pelas regras nem pelo sync.
+- **Escopo por pessoa**: perfil sem `DADOS_FAMILIA_VER` vê e altera só as compras de cartão da própria pessoa (dona, parte da divisão, ou compra sem dono num cartão ligado a ela), nunca a conta corrente. Quem filtra são os services, via `EscopoPessoa` (o `@PreAuthorize` só diz "pode abrir a tela?"). Compra alheia responde 404; mês publicado não se altera; compra que sai do escopo volta para a Caixa com "revisar de novo".
 
 ## Convenções de código
 

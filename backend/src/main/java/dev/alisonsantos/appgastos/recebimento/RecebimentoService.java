@@ -1,5 +1,6 @@
 package dev.alisonsantos.appgastos.recebimento;
 
+import dev.alisonsantos.appgastos.escopo.EscopoPessoa;
 import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.comum.RegraNegocioException;
 import dev.alisonsantos.appgastos.fechamento.FechamentoRepository;
@@ -42,10 +43,12 @@ public class RecebimentoService {
     private final PessoaRepository pessoaRepository;
     private final PessoaService pessoaService;
     private final TransacaoRepository transacaoRepository;
+    private final EscopoPessoa escopo;
 
     public RecebimentoService(RecebimentoRepository repository, FechamentoRepository fechamentoRepository,
                               PessoaRepository pessoaRepository, PessoaService pessoaService,
-                              TransacaoRepository transacaoRepository) {
+                              TransacaoRepository transacaoRepository, EscopoPessoa escopo) {
+        this.escopo = escopo;
         this.repository = repository;
         this.fechamentoRepository = fechamentoRepository;
         this.pessoaRepository = pessoaRepository;
@@ -70,10 +73,15 @@ public class RecebimentoService {
         repository.findByCompetenciaOrderByDataAsc(competencia.atDay(1))
                 .forEach(r -> recebimentosPorPessoa.computeIfAbsent(r.getPessoa().getId(), k -> new ArrayList<>()).add(r));
 
+        // Quem não vê a família toda só enxerga a própria linha (e os totais saem só dela)
+        Long restrita = escopo.pessoaRestrita();
         List<SaldoPessoaResponse> pessoas = new ArrayList<>();
         for (Pessoa pessoa : pessoaRepository.findByAtivoTrueOrderByNomeAsc()) {
             if (pessoa.isTitular()) {
                 continue; // o titular não deve a si mesmo
+            }
+            if (restrita != null && !restrita.equals(pessoa.getId())) {
+                continue;
             }
             BigDecimal devido = publicado ? devidos.getOrDefault(pessoa.getId(), BigDecimal.ZERO) : null;
             List<Recebimento> recebimentos = recebimentosPorPessoa.getOrDefault(pessoa.getId(), List.of());
@@ -139,6 +147,16 @@ public class RecebimentoService {
 
     @Transactional
     public RecebimentoResponse registrar(RecebimentoRequest pedido) {
+        Long restrita = escopo.pessoaRestrita();
+        if (restrita != null) {
+            // Só o recebimento da própria pessoa, e sem ligar a um Pix da conta corrente (dados da família)
+            if (!restrita.equals(pedido.pessoaId())) {
+                throw RecursoNaoEncontradoException.de("Pessoa", pedido.pessoaId());
+            }
+            if (pedido.transacaoId() != null) {
+                throw RecursoNaoEncontradoException.de("Transação", pedido.transacaoId());
+            }
+        }
         Pessoa pessoa = pessoaService.encontrar(pedido.pessoaId());
         if (!pessoa.isAtivo()) {
             throw new RegraNegocioException("A pessoa \"" + pessoa.getNome() + "\" está desativada.");
@@ -176,6 +194,10 @@ public class RecebimentoService {
     public void remover(Long id) {
         Recebimento recebimento = repository.findById(id)
                 .orElseThrow(() -> RecursoNaoEncontradoException.de("Recebimento", id));
+        Long restrita = escopo.pessoaRestrita();
+        if (restrita != null && !restrita.equals(recebimento.getPessoa().getId())) {
+            throw RecursoNaoEncontradoException.de("Recebimento", id);
+        }
         repository.delete(recebimento);
     }
 

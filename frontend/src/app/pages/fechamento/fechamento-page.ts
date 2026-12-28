@@ -10,6 +10,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { FechamentoService } from '../../servicos/fechamento.service';
 import { SeletorMes } from '../../shared/componentes/seletor-mes/seletor-mes';
 import { competenciaAtual, rotulo } from '../../shared/competencia';
@@ -27,6 +28,7 @@ const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', curr
   styleUrl: './fechamento-page.scss',
 })
 export class FechamentoPage {
+  protected readonly auth = inject(AuthService);
   private readonly fechamentoService = inject(FechamentoService);
 
   readonly competencia = signal(competenciaAtual());

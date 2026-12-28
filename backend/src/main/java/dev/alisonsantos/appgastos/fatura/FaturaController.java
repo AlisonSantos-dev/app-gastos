@@ -25,7 +25,7 @@ public class FaturaController {
         this.consultaService = consultaService;
     }
 
-    @PreAuthorize(Autorizacao.TRANSACOES_VER)
+    @PreAuthorize(Autorizacao.FATURAS_VER)
     @GetMapping
     public List<FaturaResponse> listar(@RequestParam Long contaId) {
         return consultaService.listar(contaId);

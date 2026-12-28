@@ -401,3 +401,9 @@ h3 {
   border-color: var(--erro);
   color: var(--erro);
 }
+
+/* Aviso discreto das telas "por pessoa" quando o perfil não vê a família toda */
+.aviso-escopo {
+  font-size: 0.85rem;
+  margin: 0 0 var(--espaco);
+}

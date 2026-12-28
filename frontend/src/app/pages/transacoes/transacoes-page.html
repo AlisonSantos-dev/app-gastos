@@ -12,6 +12,10 @@
   Pix e boletos ficam em <strong>Conta corrente</strong>.
 </p>
 
+@if (!veFamilia()) {
+  <p class="aviso-escopo suave">Mostrando só as suas compras.</p>
+}
+
 <div class="barra-mes">
   @if (!todosOsMeses()) {
     <app-seletor-mes [(competencia)]="competencia" />
@@ -60,6 +64,7 @@
     <label for="texto">Buscar</label>
     <input id="texto" name="texto" [(ngModel)]="filtro.texto" placeholder="descrição, nome ou loja (ex.: UBER)" />
   </div>
+  @if (veFamilia()) {
   <div class="campo">
     <label for="pessoa">Pessoa</label>
     <!-- [ngValue]: guarda o número (id), e não o texto da opção -->
@@ -70,6 +75,7 @@
       }
     </select>
   </div>
+  }
   <div class="campo">
     <label for="conta">Cartão</label>
     <select id="conta" name="conta" [(ngModel)]="filtro.contaId">

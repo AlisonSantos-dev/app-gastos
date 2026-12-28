@@ -230,6 +230,8 @@ export class TransacoesPage {
 
   /** Sem TRANSACOES_EDITAR a lista é só consulta: clicar na linha não abre o editor */
   readonly podeEditar = computed(() => this.auth.pode('TRANSACOES_EDITAR'));
+  /** Sem DADOS_FAMILIA_VER, a tela mostra só as compras da própria pessoa (some o filtro de pessoa) */
+  readonly veFamilia = this.auth.veFamilia;
 
   abrir(t: Transacao): void {
     if (!this.podeEditar()) return;

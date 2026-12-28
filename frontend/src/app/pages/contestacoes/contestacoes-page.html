@@ -1,5 +1,8 @@
 <h1>Contestações</h1>
 <p class="suave-texto">Quando alguém da família diz "essa compra não é minha".</p>
+@if (!auth.veFamilia()) {
+  <p class="aviso-escopo suave">Mostrando só as suas contestações.</p>
+}
 
 <nav class="abas" aria-label="Filtrar">
   @for (a of abas; track a.status) {

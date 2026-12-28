@@ -4,6 +4,7 @@ import dev.alisonsantos.appgastos.caixa.CaixaService;
 import dev.alisonsantos.appgastos.caixa.ResultadoConfirmacao;
 import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.comum.RegraNegocioException;
+import dev.alisonsantos.appgastos.escopo.EscopoPessoa;
 import dev.alisonsantos.appgastos.divisao.DivisaoRequest;
 import dev.alisonsantos.appgastos.divisao.DivisaoService;
 import dev.alisonsantos.appgastos.edicao.EdicaoTransacaoRequest;
@@ -33,23 +34,28 @@ public class SalvarTransacaoService {
     private final DivisaoService divisaoService;
     private final CaixaService caixaService;
     private final PropagadorParcelas propagadorParcelas;
+    private final EscopoPessoa escopo;
 
     public SalvarTransacaoService(TransacaoRepository transacaoRepository,
                                   EdicaoTransacaoService edicaoService,
                                   DivisaoService divisaoService,
                                   CaixaService caixaService,
-                                  PropagadorParcelas propagadorParcelas) {
+                                  PropagadorParcelas propagadorParcelas,
+                                  EscopoPessoa escopo) {
         this.transacaoRepository = transacaoRepository;
         this.edicaoService = edicaoService;
         this.divisaoService = divisaoService;
         this.caixaService = caixaService;
         this.propagadorParcelas = propagadorParcelas;
+        this.escopo = escopo;
     }
 
     @Transactional
     public SalvarTransacaoResponse salvar(Long id, SalvarTransacaoRequest pedido) {
         Transacao transacao = transacaoRepository.findById(id)
                 .orElseThrow(() -> RecursoNaoEncontradoException.de("Transação", id));
+        // Antes de qualquer mudança: compra de outra pessoa dá 404, e mês publicado não se altera
+        escopo.exigirEditavel(transacao);
 
         boolean temEdicao = pedido.descricao() != null || pedido.categoria() != null
                 || pedido.observacao() != null || pedido.contaNosGastos() != null;
@@ -69,8 +75,11 @@ public class SalvarTransacaoService {
             divisaoService.dividir(id, pedidoDeDivisao(pedido));
         }
 
-        // 3. Confirmar: a mesma regra da caixa (vale para as parcelas, aceita compra dividida)
-        if (pedido.confirmar()) {
+        // 3. Confirmar: a mesma regra da caixa (vale para as parcelas, aceita compra dividida).
+        // Se a pessoa acabou de passar a compra para outra (ou dividiu sem ela), não há o que confirmar:
+        // a compra deixou o escopo dela e voltou para a Caixa da família, com "revisar de novo".
+        boolean confirmou = pedido.confirmar() && escopo.enxerga(transacao);
+        if (confirmou) {
             ResultadoConfirmacao resultado = caixaService.confirmar(List.of(id));
             if (!resultado.avisos().isEmpty()) {
                 // O confirmar da caixa só "avisa"; aqui o aviso precisa virar erro para desfazer tudo
@@ -78,11 +87,11 @@ public class SalvarTransacaoService {
             }
         }
 
-        List<Transacao> alvos = pedido.devePropagar() || pedido.confirmar()
-                ? propagadorParcelas.parcelasDaMesmaCompra(transacao)
+        List<Transacao> alvos = pedido.devePropagar() || confirmou
+                ? escopo.soEditaveis(transacao, propagadorParcelas.parcelasDaMesmaCompra(transacao))
                 : List.of(transacao);
         return new SalvarTransacaoResponse(alvos.size(),
-                alvos.stream().map(TransacaoResponse::de).toList(), pedido.confirmar());
+                alvos.stream().map(TransacaoResponse::de).toList(), confirmou);
     }
 
     private EdicaoTransacaoRequest pedidoDeEdicao(SalvarTransacaoRequest pedido) {

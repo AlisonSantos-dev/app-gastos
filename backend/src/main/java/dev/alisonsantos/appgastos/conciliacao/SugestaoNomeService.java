@@ -4,6 +4,7 @@ import dev.alisonsantos.appgastos.comum.RecursoNaoEncontradoException;
 import dev.alisonsantos.appgastos.comum.Texto;
 import dev.alisonsantos.appgastos.divisao.Rateio;
 import dev.alisonsantos.appgastos.edicao.PropagadorParcelas;
+import dev.alisonsantos.appgastos.escopo.EscopoPessoa;
 import dev.alisonsantos.appgastos.transacao.Transacao;
 import dev.alisonsantos.appgastos.transacao.TransacaoRepository;
 import org.springframework.stereotype.Service;
@@ -34,16 +35,20 @@ public class SugestaoNomeService {
 
     private final TransacaoRepository transacaoRepository;
     private final PropagadorParcelas propagadorParcelas;
+    private final EscopoPessoa escopo;
 
-    public SugestaoNomeService(TransacaoRepository transacaoRepository, PropagadorParcelas propagadorParcelas) {
+    public SugestaoNomeService(TransacaoRepository transacaoRepository, PropagadorParcelas propagadorParcelas,
+                               EscopoPessoa escopo) {
         this.transacaoRepository = transacaoRepository;
         this.propagadorParcelas = propagadorParcelas;
+        this.escopo = escopo;
     }
 
     @Transactional(readOnly = true)
     public List<SugestaoNomeResponse> sugerir(Long transacaoId) {
         Transacao transacao = transacaoRepository.findById(transacaoId)
                 .orElseThrow(() -> RecursoNaoEncontradoException.de("Transação", transacaoId));
+        escopo.exigirVisivel(transacao);
 
         String base = PropagadorParcelas.descricaoBase(transacao.getDescricaoBanco());
         if (base.isEmpty()) {
@@ -62,6 +67,8 @@ public class SugestaoNomeService {
         // Agrupa por nome + destino, do mais recente para o mais antigo (o primeiro de cada grupo é o mais novo)
         Map<String, List<Transacao>> grupos = transacaoRepository.findManuaisComDescricaoParecida(padrao).stream()
                 .filter(t -> !daMesmaCompra.contains(t.getId()))
+                // Quem não vê a família só recebe sugestões vindas das próprias compras
+                .filter(escopo::enxerga)
                 .filter(t -> t.getDescricao() != null && !t.getDescricao().isBlank())
                 .filter(t -> PropagadorParcelas.descricaoBase(t.getDescricaoBanco()).equals(base))
                 .sorted(Comparator.comparing(Transacao::getDataTransacao).reversed())
